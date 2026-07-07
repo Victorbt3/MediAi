@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Create Account – MediAI{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+{% endblock %}
+
+{% block body %}
+<div class="auth-page" style="padding:2rem 1rem;">
+  <div style="width:100%;max-width:520px;">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <a href="{{ url_for('main.index') }}" style="text-decoration:none;">
+          <div style="width:52px;height:52px;background:linear-gradient(135deg,#0066CC,#00A86B);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+            <i class="fa fa-heartbeat" style="color:#fff;font-size:1.5rem;"></i>
+          </div>
+        </a>
+        <h1>Create Account</h1>
+        <p>Join MediAI — it's free</p>
+      </div>
+      <div class="auth-card-body">
+        <form method="POST" action="{{ url_for('auth.register') }}">
+          <!-- Role Selector -->
+          <div class="mb-4">
+            <label class="form-label">I am a…</label>
+            <div class="role-selector">
+              <div class="role-option selected" data-role="patient" onclick="selectRole(this)">
+                <i class="fa fa-user"></i>
+                <span>Patient</span>
+              </div>
+              <div class="role-option" data-role="doctor" onclick="selectRole(this)">
+                <i class="fa fa-user-md"></i>
+                <span>Doctor</span>
+              </div>
+              <div class="role-option" data-role="admin" onclick="selectRole(this)">
+                <i class="fa fa-shield-alt"></i>
+                <span>Admin</span>
+              </div>
+            </div>
+            <input type="hidden" name="role" id="roleInput" value="patient">
+          </div>
+
+          <!-- Common fields -->
+          <div class="row g-3 mb-3">
+            <div class="col-12">
+              <label class="form-label">Full Name</label>
+              <input type="text" name="name" class="form-control" placeholder="John Doe" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Email Address</label>
+              <input type="email" name="email" class="form-control" placeholder="your@email.com" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Phone (optional)</label>
+              <input type="tel" name="phone" class="form-control" placeholder="+1 555 000 0000">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Password</label>
+              <input type="password" name="password" class="form-control" placeholder="Min. 6 characters" required minlength="6">
+            </div>
+          </div>
+
+          <!-- Doctor-specific fields -->
+          <div id="doctorFields" style="display:none;">
+            <div class="alert alert-primary py-2 mb-3" style="font-size:0.8rem;">
+              <i class="fa fa-info-circle me-1"></i>Doctor accounts require verification before activation.
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-12">
+                <label class="form-label">Specialization</label>
+                <select name="specialization" class="form-select">
+                  {% for s in specializations %}
+                  <option value="{{ s }}">{{ s }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Years of Experience</label>
+                <input type="number" name="experience" class="form-control" placeholder="e.g. 5" min="0" max="50">
+              </div>
+            </div>
+          </div>
+
+          <!-- Patient-specific fields -->
+          <div id="patientFields" style="display:block;">
+            <div class="mb-3">
+              <label class="form-label">Date of Birth (optional)</label>
+              <input type="date" name="dob" class="form-control">
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 btn-lg mb-3">
+            <i class="fa fa-user-plus me-2"></i>Create Account
+          </button>
+
+          <p class="text-center mb-0" style="font-size:0.8rem;color:var(--text-muted);">
+            By registering, you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+          </p>
+        </form>
+
+        <hr style="margin:1.5rem 0;border-color:var(--border);">
+        <p class="text-center mb-0" style="font-size:0.875rem;color:var(--text-muted);">
+          Already have an account? <a href="{{ url_for('auth.login') }}" class="fw-600">Sign in</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function selectRole(el) {
+  document.querySelectorAll('.role-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('roleInput').value = el.dataset.role;
+  document.getElementById('doctorFields').style.display = el.dataset.role === 'doctor' ? 'block' : 'none';
+  document.getElementById('patientFields').style.display = el.dataset.role === 'patient' ? 'block' : 'none';
+}
+</script>
+{% endblock %}

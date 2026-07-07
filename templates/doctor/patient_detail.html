@@ -1,0 +1,266 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Patient Chart: {{ patient.name }} – MediAI{% endblock %}
+{% block page_icon %}notes-medical{% endblock %}
+{% block page_title %}Patient Medical Chart{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-section-label">Main Menu</span>
+<a href="{{ url_for('doctor.dashboard') }}" class="nav-item">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+<a href="{{ url_for('doctor.appointments') }}" class="nav-item">
+  <i class="fa fa-calendar-alt"></i><span>Appointments</span>
+</a>
+<a href="{{ url_for('doctor.patients') }}" class="nav-item active">
+  <i class="fa fa-user-injured"></i><span>My Patients</span>
+</a>
+<a href="{{ url_for('doctor.analytics') }}" class="nav-item">
+  <i class="fa fa-chart-line"></i><span>Analytics</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="{{ url_for('doctor.patients') }}" class="btn btn-sm btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i>Back to Directory</a>
+</div>
+
+<div class="row g-4">
+  <!-- Left column: Patient Vitals & Demographics -->
+  <div class="col-lg-4">
+    <div class="card mb-4">
+      <div class="card-body text-center">
+        <div class="avatar avatar-xl mx-auto mb-3" style="background:linear-gradient(135deg,#0066CC,#00A86B);color:#fff;font-size:2rem;">
+          {{ patient.get_initials() }}
+        </div>
+        <h4 class="fw-700 mb-1">{{ patient.name }}</h4>
+        <p class="text-muted small mb-3"><i class="fa fa-envelope me-1"></i>{{ patient.email }}</p>
+        <span class="badge bg-light text-dark border mb-3"><i class="fa fa-phone me-1 text-muted"></i>{{ patient.phone or 'No phone number' }}</span>
+
+        <hr>
+
+        {% if patient.patient_profile %}
+          {% set profile = patient.patient_profile %}
+          <div class="row g-2 text-center mb-3">
+            <div class="col-4">
+              <div class="bg-light rounded p-2">
+                <div class="fw-700" style="font-size:0.9rem;">{{ profile.age if profile.age else '—' }}</div>
+                <div class="text-muted" style="font-size:0.7rem;">Age (Yrs)</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="bg-light rounded p-2">
+                <div class="fw-700" style="font-size:0.9rem;">{{ profile.gender|capitalize if profile.gender else '—' }}</div>
+                <div class="text-muted" style="font-size:0.7rem;">Gender</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="bg-light rounded p-2">
+                <div class="fw-700" style="font-size:0.9rem;">{{ profile.blood_type or '—' }}</div>
+                <div class="text-muted" style="font-size:0.7rem;">Blood Type</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="bg-light rounded p-2">
+                <div class="fw-700" style="font-size:0.9rem;">{{ profile.weight_kg if profile.weight_kg else '—' }}</div>
+                <div class="text-muted" style="font-size:0.7rem;">Weight (kg)</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="bg-light rounded p-2">
+                <div class="fw-700" style="font-size:0.9rem;">{{ profile.height_cm if profile.height_cm else '—' }}</div>
+                <div class="text-muted" style="font-size:0.7rem;">Height (cm)</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="bg-light rounded p-2">
+                <div class="fw-700" style="font-size:0.9rem;">{{ profile.bmi if profile.bmi else '—' }}</div>
+                <div class="text-muted" style="font-size:0.7rem;">BMI</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="text-start bg-light p-3 rounded-3" style="font-size:0.85rem;">
+            <div class="mb-2"><strong>Allergies:</strong>
+              {% if profile.allergies %}
+                <span class="text-danger"><i class="fa fa-exclamation-circle me-1"></i>{{ profile.allergies }}</span>
+              {% else %}
+                <span class="text-success"><i class="fa fa-check-circle me-1"></i>None reported</span>
+              {% endif %}
+            </div>
+            <div class="mb-2"><strong>Chronic Conditions:</strong>
+              <span>{{ profile.chronic_conditions or 'None reported' }}</span>
+            </div>
+            <div class="mb-2"><strong>Insurance ID:</strong>
+              <span>{{ profile.insurance_id or '—' }}</span>
+            </div>
+            <div class="mb-2"><strong>Address:</strong>
+              <span>{{ profile.address or '—' }}</span>
+            </div>
+            <hr class="my-2">
+            <div>
+              <strong>Emergency Contact:</strong>
+              <div class="text-muted ps-2 mt-1">
+                <i class="fa fa-user me-1"></i>{{ profile.emergency_contact_name or '—' }}<br>
+                <i class="fa fa-phone me-1"></i>{{ profile.emergency_contact_phone or '—' }}
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="text-center py-4 bg-light rounded">
+            <p class="text-muted mb-0 small">Patient has not set up their medical profile.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column: Clinical History timeline -->
+  <div class="col-lg-8">
+    <!-- Tab navigation -->
+    <div class="card mb-4">
+      <div class="card-header bg-white">
+        <ul class="nav nav-tabs card-header-tabs" id="chartTabs" role="tablist">
+          <li class="nav-item">
+            <button class="nav-link active" id="records-tab" data-bs-toggle="tab" data-bs-target="#records" type="button" role="tab">
+              <i class="fa fa-notes-medical me-2"></i>Medical Records ({{ records|length }})
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" id="prescriptions-tab" data-bs-toggle="tab" data-bs-target="#prescriptions" type="button" role="tab">
+              <i class="fa fa-file-prescription me-2"></i>Prescriptions ({{ prescriptions|length }})
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" id="appointments-tab" data-bs-toggle="tab" data-bs-target="#appointments" type="button" role="tab">
+              <i class="fa fa-calendar-alt me-2"></i>Consultations ({{ appointments|length }})
+            </button>
+          </li>
+        </ul>
+      </div>
+      <div class="card-body">
+        <div class="tab-content" id="chartTabsContent">
+          
+          <!-- Medical Records Tab -->
+          <div class="tab-pane fade show active" id="records" role="tabpanel">
+            {% if records %}
+              <div class="timeline" style="border-left: 2px solid var(--border); padding-left: 1.5rem; position: relative;">
+                {% for record in records %}
+                  <div class="mb-4 position-relative">
+                    <!-- Timeline node dot -->
+                    <div style="position: absolute; left: -1.95rem; top: 0.2rem; width: 12px; height: 12px; border-radius: 50%; background: var(--primary); border: 2px solid #fff;"></div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <div class="fw-700">{{ record.diagnosis or 'Consultation Diagnostic' }}</div>
+                      <span class="text-muted small">{{ record.created_at.strftime('%b %d, %Y') }}</span>
+                    </div>
+                    <div class="text-muted small mb-2">Consulted by: Dr. {{ record.doctor.name }}</div>
+                    <div class="p-3 rounded bg-light" style="font-size:0.85rem;">
+                      <div class="mb-2"><strong>Symptoms:</strong> {{ record.symptoms or '—' }}</div>
+                      <div><strong>Clinical Notes:</strong> {{ record.notes or '—' }}</div>
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <div class="text-center py-5">
+                <i class="fa fa-notes-medical fa-3x mb-3 text-muted"></i>
+                <p class="text-muted mb-0">No medical records on file for this patient.</p>
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Prescriptions Tab -->
+          <div class="tab-pane fade" id="prescriptions" role="tabpanel">
+            {% if prescriptions %}
+              {% for rx in prescriptions %}
+                <div class="card mb-3 border-light shadow-sm">
+                  <div class="card-header bg-light d-flex justify-content-between align-items-center py-2">
+                    <div>
+                      <strong style="font-size:0.9rem;">Diagnosis: {{ rx.diagnosis or 'General Consultation' }}</strong>
+                      <div class="text-muted" style="font-size:0.75rem;">By Dr. {{ rx.doctor.name }} · {{ rx.created_at.strftime('%b %d, %Y') }}</div>
+                    </div>
+                    <a href="{{ url_for('prescriptions.view', prescription_id=rx.id) }}" class="btn btn-xs btn-outline-primary"><i class="fa fa-print me-1"></i>View/Print</a>
+                  </div>
+                  <div class="card-body py-2">
+                    <ul class="list-group list-group-flush mb-2" style="font-size:0.85rem;">
+                      {% for med in rx.medicines %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center px-0 py-1 border-0">
+                          <div>
+                            <strong>{{ med.name }}</strong> 
+                            <span class="text-muted">({{ med.dosage }})</span>
+                          </div>
+                          <span class="text-muted">{{ med.frequency }} · {{ med.duration }}</span>
+                        </li>
+                      {% endfor %}
+                    </ul>
+                    {% if rx.general_instructions %}
+                      <div class="alert alert-info py-1 px-2 mb-0 small" style="font-size:0.75rem;">
+                        <strong>Instructions:</strong> {{ rx.general_instructions }}
+                      </div>
+                    {% endif %}
+                  </div>
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="text-center py-5">
+                <i class="fa fa-file-prescription fa-3x mb-3 text-muted"></i>
+                <p class="text-muted mb-0">No prescriptions issued yet.</p>
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Appointments Tab -->
+          <div class="tab-pane fade" id="appointments" role="tabpanel">
+            {% if appointments %}
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0" style="font-size:0.85rem;">
+                  <thead class="table-light">
+                    <tr>
+                      <th>Date</th>
+                      <th>Type</th>
+                      <th>Urgency</th>
+                      <th>No-Show Risk</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for appt in appointments %}
+                      <tr>
+                        <td>
+                          <strong>{{ appt.requested_date.strftime('%b %d, %Y') }}</strong>
+                          <div class="text-muted" style="font-size:0.75rem;">{{ appt.requested_date.strftime('%I:%M %p') }}</div>
+                        </td>
+                        <td class="text-capitalize">{{ appt.appointment_type }}</td>
+                        <td class="text-capitalize">
+                          <span class="badge bg-{% if appt.urgency == 'high' or appt.urgency == 'emergency' %}danger{% elif appt.urgency == 'medium' %}warning text-dark{% else %}success{% endif %}">
+                            {{ appt.urgency }}
+                          </span>
+                        </td>
+                        <td>
+                          {% if appt.noshow_probability is not none %}
+                            {{ appt.noshow_probability|round(1) }}%
+                          {% else %}
+                            —
+                          {% endif %}
+                        </td>
+                        <td>
+                          <span class="badge bg-{{ appt.status_badge_class }}">{{ appt.status|capitalize }}</span>
+                        </td>
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% else %}
+              <div class="text-center py-5">
+                <i class="fa fa-calendar-alt fa-3x mb-3 text-muted"></i>
+                <p class="text-muted mb-0">No consultation records with you.</p>
+              </div>
+            {% endif %}
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

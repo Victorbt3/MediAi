@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Prescription #{{ prescription.id }} – MediAI{% endblock %}
+
+{% block extra_css %}
+<style>
+  body {
+    background: #f8fafc;
+    color: #1e293b;
+  }
+  .prescription-container {
+    max-width: 800px;
+    margin: 2rem auto;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+    border: 1px solid #e2e8f0;
+    padding: 3rem;
+  }
+  .rx-header {
+    border-bottom: 2px solid #3b82f6;
+    padding-bottom: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .rx-logo {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #1e3a8a;
+  }
+  .rx-logo span {
+    color: #10b981;
+  }
+  .rx-symbol {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #3b82f6;
+    font-family: Georgia, serif;
+  }
+  .signature-line {
+    border-top: 1px solid #cbd5e1;
+    margin-top: 3rem;
+    padding-top: 0.5rem;
+    width: 250px;
+  }
+  
+  /* Print styling */
+  @media print {
+    body {
+      background: #ffffff;
+      color: #000000;
+    }
+    .prescription-container {
+      margin: 0;
+      padding: 0;
+      box-shadow: none;
+      border: none;
+      max-width: 100%;
+    }
+    .no-print {
+      display: none !important;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block body %}
+<div class="container">
+  
+  <!-- Back/Print buttons (hidden on print) -->
+  <div class="d-flex justify-content-between align-items-center max-width mx-auto mt-4 no-print" style="max-width:800px;">
+    <button onclick="window.history.back()" class="btn btn-outline-secondary btn-sm">
+      <i class="fa fa-arrow-left me-1"></i>Back
+    </button>
+    <button onclick="window.print()" class="btn btn-primary btn-sm">
+      <i class="fa fa-print me-1"></i>Print Prescription
+    </button>
+  </div>
+
+  <div class="prescription-container">
+    
+    <!-- Header -->
+    <div class="rx-header d-flex justify-content-between align-items-center">
+      <div>
+        <div class="rx-logo"><i class="fa fa-heartbeat me-2"></i>Medi<span>AI</span></div>
+        <div class="text-muted small mt-1">Smart Telemedicine Platform</div>
+      </div>
+      <div class="text-end">
+        <h5 class="mb-0 fw-700">DIGITAL PRESCRIPTION</h5>
+        <div class="text-muted small">Rx ID: #{{ prescription.id }}</div>
+        <div class="text-muted small">Date: {{ prescription.created_at.strftime('%b %d, %Y') }}</div>
+      </div>
+    </div>
+
+    <!-- Provider & Patient Metadata -->
+    <div class="row g-4 mb-4">
+      <div class="col-sm-6">
+        <h6 class="fw-700 text-uppercase text-secondary mb-2" style="font-size:0.75rem; letter-spacing:0.05em;">Doctor (Provider)</h6>
+        <div class="fw-700">Dr. {{ prescription.doctor.name }}</div>
+        <div class="text-muted small">{{ prescription.doctor.doctor_profile.specialization if prescription.doctor.doctor_profile else 'General Practitioner' }}</div>
+        <div class="text-muted small">License No: {{ prescription.doctor.doctor_profile.license_number or 'N/A' }}</div>
+      </div>
+      <div class="col-sm-6">
+        <h6 class="fw-700 text-uppercase text-secondary mb-2" style="font-size:0.75rem; letter-spacing:0.05em;">Patient (Receiver)</h6>
+        <div class="fw-700">{{ prescription.patient.name }}</div>
+        {% if prescription.patient.patient_profile %}
+          {% set profile = prescription.patient.patient_profile %}
+          <div class="text-muted small">
+            Age: {{ profile.age or '—' }} Yrs &nbsp;·&nbsp; 
+            Gender: {{ profile.gender|capitalize or '—' }} &nbsp;·&nbsp; 
+            Blood: {{ profile.blood_type or '—' }}
+          </div>
+        {% endif %}
+        <div class="text-muted small">Email: {{ prescription.patient.email }}</div>
+      </div>
+    </div>
+
+    <hr class="my-4">
+
+    <!-- Rx Symbol & Diagnosis -->
+    <div class="mb-4">
+      <div class="d-flex align-items-baseline gap-2 mb-2">
+        <span class="rx-symbol">℞</span>
+        <div>
+          <strong>Primary Diagnosis:</strong> 
+          <span class="text-capitalize">{{ prescription.diagnosis or 'Consultation Assessment' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Medicines Table -->
+    <div class="table-responsive mb-4">
+      <table class="table align-middle">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 30%;">Medicine Name</th>
+            <th style="width: 15%;">Dosage</th>
+            <th style="width: 25%;">Frequency</th>
+            <th style="width: 15%;">Duration</th>
+            <th style="width: 15%;" class="text-end">Instructions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% if prescription.medicines %}
+            {% for med in prescription.medicines %}
+              <tr>
+                <td><strong>{{ med.name }}</strong></td>
+                <td>{{ med.dosage }}</td>
+                <td>{{ med.frequency }}</td>
+                <td>{{ med.duration }}</td>
+                <td class="text-end text-muted small">{{ med.instructions or 'As directed' }}</td>
+              </tr>
+            {% endfor %}
+          {% else %}
+            <tr>
+              <td colspan="5" class="text-center py-3 text-muted">No medications prescribed.</td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- General Instructions -->
+    {% if prescription.general_instructions %}
+      <div class="p-3 bg-light rounded-3 mb-4" style="font-size:0.9rem; border-left:4px solid #10b981;">
+        <h6 class="fw-700 mb-1"><i class="fa fa-info-circle me-2 text-success"></i>General Directives & Lifestyle Guidance</h6>
+        <div>{{ prescription.general_instructions }}</div>
+      </div>
+    {% endif %}
+
+    <!-- Signature and sign-off -->
+    <div class="d-flex justify-content-between align-items-end mt-5 pt-4">
+      <div class="text-muted small">
+        <i class="fa fa-shield-alt me-1 text-success"></i>Digitally Signed & Secured via MediAI Telehealth Network.
+      </div>
+      <div class="text-center">
+        <div class="italic fw-600 font-family-monospace" style="font-family:'Brush Script MT', cursive, sans-serif; font-size:1.8rem; color:#1e3a8a;">
+          Dr. {{ prescription.doctor.name.split()[-1] }}
+        </div>
+        <div class="signature-line">
+          <div class="fw-700 small">Dr. {{ prescription.doctor.name }}</div>
+          <div class="text-muted small">Authorized Medical Signature</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

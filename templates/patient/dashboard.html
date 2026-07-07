@@ -1,0 +1,228 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Patient Dashboard – MediAI{% endblock %}
+{% block page_icon %}tachometer-alt{% endblock %}
+{% block page_title %}Patient Dashboard{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-section-label">Main Menu</span>
+<a href="{{ url_for('patient.dashboard') }}" class="nav-item active">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+<a href="{{ url_for('patient.appointments') }}" class="nav-item">
+  <i class="fa fa-calendar-alt"></i><span>Appointments</span>
+</a>
+<a href="{{ url_for('patient.prescriptions') }}" class="nav-item">
+  <i class="fa fa-file-prescription"></i><span>Prescriptions</span>
+</a>
+<a href="{{ url_for('patient.medical_history') }}" class="nav-item">
+  <i class="fa fa-notes-medical"></i><span>Medical History</span>
+</a>
+<span class="nav-section-label mt-2">AI Features</span>
+<a href="{{ url_for('patient.ai_health') }}" class="nav-item">
+  <i class="fa fa-brain"></i><span>AI Health Insights</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+  <h1>Good {{ 'morning' if now.hour < 12 else 'afternoon' if now.hour < 18 else 'evening' }}, {{ current_user.name.split()[0] }}! 👋</h1>
+  <p>Here's your health summary for today.</p>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid">
+  <div class="stat-card primary">
+    <div class="stat-icon"><i class="fa fa-calendar-check"></i></div>
+    <div class="stat-value" data-counter data-target="{{ total_appointments }}">{{ total_appointments }}</div>
+    <div class="stat-label">Total Appointments</div>
+    <div class="stat-change up"><i class="fa fa-arrow-up"></i> All time</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-icon"><i class="fa fa-clock"></i></div>
+    <div class="stat-value" data-counter data-target="{{ upcoming|length }}">{{ upcoming|length }}</div>
+    <div class="stat-label">Upcoming</div>
+    <div class="stat-change up"><i class="fa fa-arrow-up"></i> Scheduled</div>
+  </div>
+  <div class="stat-card warning">
+    <div class="stat-icon"><i class="fa fa-file-prescription"></i></div>
+    <div class="stat-value" data-counter data-target="{{ total_prescriptions }}">{{ total_prescriptions }}</div>
+    <div class="stat-label">Prescriptions</div>
+    <div class="stat-change up"><i class="fa fa-check"></i> Active</div>
+  </div>
+  <div class="stat-card info">
+    <div class="stat-icon"><i class="fa fa-heartbeat"></i></div>
+    <div class="stat-value">
+      {% if profile and profile.blood_type %}{{ profile.blood_type }}{% else %}—{% endif %}
+    </div>
+    <div class="stat-label">Blood Type</div>
+    <div class="stat-change up"><i class="fa fa-tint"></i> On record</div>
+  </div>
+</div>
+
+<!-- Main Content Grid -->
+<div class="content-grid">
+  <!-- Left column -->
+  <div>
+
+    <!-- Upcoming Appointments -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa fa-calendar-alt me-2 text-primary"></i>Upcoming Appointments</span>
+        <a href="{{ url_for('patient.appointments') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="card-body">
+        {% if upcoming %}
+          {% for appt in upcoming %}
+          <div class="appointment-item">
+            <div class="appointment-date-box">
+              <div class="day">{{ appt.requested_date.strftime('%d') }}</div>
+              <div class="month">{{ appt.requested_date.strftime('%b') }}</div>
+            </div>
+            <div class="appointment-info flex-grow-1">
+              <div class="title">Dr. {{ appt.doctor.name }}</div>
+              <div class="subtitle">
+                <i class="fa fa-tag me-1"></i>{{ appt.appointment_type | capitalize }}
+                &nbsp;·&nbsp;
+                <i class="fa fa-clock me-1"></i>{{ appt.requested_date.strftime('%I:%M %p') }}
+              </div>
+            </div>
+            <span class="badge bg-{{ appt.status_badge_class }}">{{ appt.status | capitalize }}</span>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center py-4">
+            <i class="fa fa-calendar-plus fa-3x mb-3" style="color:var(--border);"></i>
+            <p class="text-muted mb-3">No upcoming appointments</p>
+            <a href="{{ url_for('patient.appointments') }}" class="btn btn-primary btn-sm">Book Now</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Recent Prescriptions -->
+    <div class="card mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa fa-file-prescription me-2 text-success"></i>Recent Prescriptions</span>
+        <a href="{{ url_for('patient.prescriptions') }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      <div class="card-body">
+        {% if prescriptions %}
+          {% for rx in prescriptions %}
+          <div class="d-flex align-items-center gap-3 mb-3 p-3 rounded-3" style="background:var(--bg);border:1px solid var(--border);">
+            <div class="avatar avatar-success">
+              <i class="fa fa-pills" style="color:var(--secondary);"></i>
+            </div>
+            <div class="flex-grow-1">
+              <div class="fw-600" style="font-size:0.9rem;">{{ rx.diagnosis or 'General Prescription' }}</div>
+              <div class="text-muted" style="font-size:0.78rem;">
+                Dr. {{ rx.doctor.name }} · {{ rx.created_at.strftime('%b %d, %Y') }}
+                · {{ rx.medicines|length }} medicine(s)
+              </div>
+            </div>
+            <a href="{{ url_for('prescriptions.view', prescription_id=rx.id) }}" class="btn btn-sm btn-outline-primary">
+              <i class="fa fa-eye"></i>
+            </a>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-center py-3">
+            <p class="text-muted mb-0">No prescriptions yet</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right column -->
+  <div>
+
+    <!-- Profile Card -->
+    <div class="card mb-4">
+      <div class="card-body text-center">
+        <div class="avatar avatar-xl mx-auto mb-3" style="background:linear-gradient(135deg,#0066CC,#00A86B);color:#fff;font-size:2rem;">
+          {{ current_user.get_initials() }}
+        </div>
+        <h5 class="fw-700 mb-1">{{ current_user.name }}</h5>
+        <p class="text-muted mb-3" style="font-size:0.85rem;">{{ current_user.email }}</p>
+        {% if profile %}
+        <div class="row g-2 text-center">
+          {% for label, value in [
+            ('Age', (profile.age ~ ' yrs') if profile.age else '—'),
+            ('BMI', profile.bmi if profile.bmi else '—'),
+            ('Blood', profile.blood_type or '—')
+          ] %}
+          <div class="col-4">
+            <div style="background:var(--bg);border-radius:var(--radius-sm);padding:0.6rem;">
+              <div class="fw-700" style="font-size:0.9rem;">{{ value }}</div>
+              <div class="text-muted" style="font-size:0.7rem;">{{ label }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% if profile.allergies %}
+        <div class="alert alert-warning mt-3 py-2 mb-0" style="font-size:0.8rem;text-align:left;">
+          <i class="fa fa-exclamation-triangle me-1"></i>
+          <strong>Allergies:</strong> {{ profile.allergies }}
+        </div>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- AI Health Quick Access -->
+    <div class="ai-card mb-4">
+      <div class="ai-badge mb-2"><i class="fa fa-robot me-1"></i>AI Health Insights</div>
+      <h5 class="text-white fw-700 mb-2">Get Your Health Risk Assessment</h5>
+      <p class="text-white-50 mb-3" style="font-size:0.85rem;">
+        Enter your vitals and get instant AI-powered risk analysis for hypertension, diabetes, and cardiac conditions.
+      </p>
+      <a href="{{ url_for('patient.ai_health') }}" class="btn btn-sm" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.25);">
+        <i class="fa fa-brain me-2"></i>Start Assessment
+      </a>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card">
+      <div class="card-header"><i class="fa fa-bolt me-2 text-warning"></i>Quick Actions</div>
+      <div class="card-body">
+        <div class="d-grid gap-2">
+          <a href="{{ url_for('patient.appointments') }}" class="btn btn-primary">
+            <i class="fa fa-calendar-plus me-2"></i>Book Appointment
+          </a>
+          <a href="{{ url_for('patient.ai_health') }}" class="btn btn-outline-primary">
+            <i class="fa fa-heart me-2"></i>Health Assessment
+          </a>
+          <a href="{{ url_for('patient.prescriptions') }}" class="btn btn-outline-primary">
+            <i class="fa fa-pills me-2"></i>My Prescriptions
+          </a>
+          <a href="{{ url_for('patient.medical_history') }}" class="btn btn-outline-primary">
+            <i class="fa fa-notes-medical me-2"></i>Medical History
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Inject current hour for greeting
+  const now = new Date();
+  document.querySelectorAll('[data-counter]').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    if (!isNaN(target)) {
+      let i = 0;
+      const step = Math.max(1, Math.ceil(target / 30));
+      const t = setInterval(() => {
+        i = Math.min(i + step, target);
+        el.textContent = i;
+        if (i >= target) clearInterval(t);
+      }, 40);
+    }
+  });
+</script>
+{% endblock %}

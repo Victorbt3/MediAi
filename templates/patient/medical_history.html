@@ -1,0 +1,78 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Medical History – MediAI{% endblock %}
+{% block page_icon %}notes-medical{% endblock %}
+{% block page_title %}Medical History{% endblock %}
+
+{% block sidebar_nav %}
+<a href="{{ url_for('patient.dashboard') }}" class="nav-item">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+<a href="{{ url_for('patient.appointments') }}" class="nav-item">
+  <i class="fa fa-calendar-alt"></i><span>Appointments</span>
+</a>
+<a href="{{ url_for('patient.prescriptions') }}" class="nav-item">
+  <i class="fa fa-file-prescription"></i><span>Prescriptions</span>
+</a>
+<a href="{{ url_for('patient.medical_history') }}" class="nav-item active">
+  <i class="fa fa-notes-medical"></i><span>Medical History</span>
+</a>
+<a href="{{ url_for('patient.ai_health') }}" class="nav-item">
+  <i class="fa fa-brain"></i><span>AI Health Insights</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Medical History</h1>
+  <p>Your complete medical consultation records.</p>
+</div>
+
+{% if records %}
+<div class="card">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table mb-0">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Doctor</th>
+            <th>Symptoms</th>
+            <th>Diagnosis</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in records %}
+          <tr>
+            <td style="font-size:0.85rem;white-space:nowrap;">
+              <div class="fw-600">{{ rec.created_at.strftime('%b %d, %Y') }}</div>
+              <div class="text-muted">{{ rec.created_at.strftime('%I:%M %p') }}</div>
+            </td>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <div class="avatar avatar-sm avatar-primary">{{ rec.doctor.get_initials() }}</div>
+                <span style="font-size:0.85rem;font-weight:600;">Dr. {{ rec.doctor.name.split()[-1] }}</span>
+              </div>
+            </td>
+            <td style="font-size:0.85rem;max-width:200px;">{{ rec.symptoms or '—' }}</td>
+            <td>
+              {% if rec.diagnosis %}
+              <span class="badge bg-primary">{{ rec.diagnosis }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td style="font-size:0.82rem;color:var(--text-muted);max-width:200px;">{{ rec.notes or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="text-center py-5">
+  <i class="fa fa-folder-open fa-4x mb-4" style="color:var(--border);"></i>
+  <h5 class="text-muted">No medical records found</h5>
+  <p class="text-muted">Records are added after completed consultations.</p>
+</div>
+{% endif %}
+{% endblock %}

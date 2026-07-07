@@ -1,0 +1,172 @@
+{% extends "dashboard_base.html" %}
+{% block title %}AI Health Insights – MediAI{% endblock %}
+{% block page_icon %}brain{% endblock %}
+{% block page_title %}AI Health Insights{% endblock %}
+
+{% block sidebar_nav %}
+<a href="{{ url_for('patient.dashboard') }}" class="nav-item">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+<a href="{{ url_for('patient.appointments') }}" class="nav-item">
+  <i class="fa fa-calendar-alt"></i><span>Appointments</span>
+</a>
+<a href="{{ url_for('patient.prescriptions') }}" class="nav-item">
+  <i class="fa fa-file-prescription"></i><span>Prescriptions</span>
+</a>
+<a href="{{ url_for('patient.medical_history') }}" class="nav-item">
+  <i class="fa fa-notes-medical"></i><span>Medical History</span>
+</a>
+<a href="{{ url_for('patient.ai_health') }}" class="nav-item active">
+  <i class="fa fa-brain"></i><span>AI Health Insights</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1><i class="fa fa-brain me-2" style="color:var(--primary);"></i>AI Health Risk Assessment</h1>
+  <p>Enter your health information to receive an AI-powered risk analysis across multiple conditions.</p>
+</div>
+
+<div class="row g-4">
+  <!-- Input Form -->
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header">
+        <i class="fa fa-clipboard-list me-2 text-primary"></i>Health Information
+      </div>
+      <div class="card-body">
+        <form id="healthRiskForm">
+
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label">Age</label>
+              <input type="number" id="age" class="form-control" min="1" max="120"
+                     value="{{ profile.age if profile and profile.age else 30 }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Gender</label>
+              <select class="form-select">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Weight (kg)</label>
+              <input type="number" id="weight" class="form-control" min="20" max="300" step="0.1"
+                     value="{{ profile.weight_kg if profile and profile.weight_kg else 70 }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Height (cm)</label>
+              <input type="number" id="height" class="form-control" min="50" max="250"
+                     value="{{ profile.height_cm if profile and profile.height_cm else 170 }}" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Systolic BP (mmHg)</label>
+              <input type="number" id="systolic" class="form-control" min="80" max="200" value="120" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Diastolic BP (mmHg)</label>
+              <input type="number" id="diastolic" class="form-control" min="50" max="140" value="80" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Fasting Blood Glucose (mg/dL)</label>
+              <input type="number" id="glucose" class="form-control" min="50" max="500" step="0.1" value="95">
+            </div>
+            <div class="col-6">
+              <label class="form-label">Smoker?</label>
+              <select id="smoker" class="form-select">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Alcohol Use</label>
+              <select id="alcohol" class="form-select">
+                <option value="none">None</option>
+                <option value="moderate">Moderate</option>
+                <option value="heavy">Heavy</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Physical Activity</label>
+              <select id="activity" class="form-select">
+                <option value="none">Sedentary</option>
+                <option value="light">Light</option>
+                <option value="moderate" selected>Moderate</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label">Family History of Disease?</label>
+              <select id="family_history" class="form-select">
+                <option value="false">No</option>
+                <option value="true">Yes</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Stress Level: <span id="stressVal">3</span>/5</label>
+              <input type="range" id="stress" class="form-range" min="1" max="5" value="3"
+                     oninput="document.getElementById('stressVal').textContent=this.value">
+            </div>
+          </div>
+
+          <div id="healthRiskLoading" style="display:none;justify-content:center;align-items:center;gap:1rem;padding:1.5rem 0;">
+            <div class="spinner-border text-primary" role="status"></div>
+            <span class="text-muted">Analyzing with AI models…</span>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 mt-4">
+            <i class="fa fa-brain me-2"></i>Analyze My Health Risk
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Panel -->
+  <div class="col-lg-6">
+    <!-- How it works -->
+    <div class="ai-card mb-4">
+      <div class="ai-badge mb-2"><i class="fa fa-robot me-1"></i>How It Works</div>
+      <h5 class="text-white fw-700 mb-2">3 Machine Learning Models</h5>
+      <p class="text-white-50 mb-3" style="font-size:0.85rem;">
+        Our AI uses Random Forest classifiers trained on thousands of health records to predict risk for:
+      </p>
+      {% for condition, icon in [('Hypertension', 'fa-tint'), ('Type 2 Diabetes', 'fa-chart-line'), ('Cardiac Risk', 'fa-heart'), ('Obesity', 'fa-weight')] %}
+      <div class="d-flex align-items-center gap-2 mb-2">
+        <i class="fa {{ icon }}" style="color:var(--secondary);width:16px;"></i>
+        <span class="text-white-50" style="font-size:0.85rem;">{{ condition }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Results appear here -->
+    <div id="healthRiskResults" style="display:none;">
+      <div class="card">
+        <div class="card-body">
+          <p class="text-muted text-center py-4">Submit the form to see results</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Default placeholder when no results yet -->
+    <div id="healthRiskPlaceholder" class="card">
+      <div class="card-body text-center py-5">
+        <i class="fa fa-heartbeat fa-3x mb-3" style="color:var(--border);"></i>
+        <h6 class="text-muted">Fill in the form and click "Analyze" to see your health risk assessment.</h6>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/ai.js') }}"></script>
+<script>
+  // Hide placeholder when results appear
+  document.getElementById('healthRiskForm').addEventListener('submit', () => {
+    document.getElementById('healthRiskPlaceholder').style.display = 'none';
+  });
+</script>
+{% endblock %}

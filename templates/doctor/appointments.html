@@ -1,0 +1,156 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Manage Appointments – MediAI{% endblock %}
+{% block page_icon %}calendar-alt{% endblock %}
+{% block page_title %}Manage Appointments{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-section-label">Main Menu</span>
+<a href="{{ url_for('doctor.dashboard') }}" class="nav-item">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+<a href="{{ url_for('doctor.appointments') }}" class="nav-item active">
+  <i class="fa fa-calendar-alt"></i><span>Appointments</span>
+</a>
+<a href="{{ url_for('doctor.patients') }}" class="nav-item">
+  <i class="fa fa-user-injured"></i><span>My Patients</span>
+</a>
+<a href="{{ url_for('doctor.analytics') }}" class="nav-item">
+  <i class="fa fa-chart-line"></i><span>Analytics</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1>Consultation Requests</h1>
+    <p>Confirm bookings, view symptoms, and manage your consultation workflow.</p>
+  </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="card mb-4">
+  <div class="card-body p-2 d-flex gap-2 flex-wrap">
+    {% for f in ['all', 'pending', 'confirmed', 'completed', 'rejected'] %}
+      <a href="{{ url_for('doctor.appointments', status=f) }}" 
+         class="btn btn-sm {% if current_filter == f %}btn-primary{% else %}btn-outline-secondary{% endif %} text-capitalize">
+        {{ f }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Appointments List -->
+<div class="card">
+  <div class="card-body p-0">
+    {% if appointments %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" style="font-size:0.9rem;">
+          <thead class="table-light">
+            <tr>
+              <th class="ps-4">Patient</th>
+              <th>Requested Date & Time</th>
+              <th>Type / Urgency</th>
+              <th>AI Insights</th>
+              <th>Status</th>
+              <th class="pe-4 text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for appt in appointments %}
+              <tr>
+                <td class="ps-4">
+                  <div class="d-flex align-items-center gap-3">
+                    <div class="avatar avatar-sm" style="background:var(--primary-light); color:var(--primary);">
+                      {{ appt.patient.get_initials() }}
+                    </div>
+                    <div>
+                      <div class="fw-600"><a href="{{ url_for('doctor.patient_detail', patient_id=appt.patient_id) }}" class="text-decoration-none text-dark">{{ appt.patient.name }}</a></div>
+                      <div class="text-muted" style="font-size: 0.75rem;">{{ appt.patient.email }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div class="fw-600">{{ appt.requested_date.strftime('%B %d, %Y') }}</div>
+                  <div class="text-muted" style="font-size: 0.75rem;"><i class="fa fa-clock me-1"></i>{{ appt.requested_date.strftime('%I:%M %p') }}</div>
+                </td>
+                <td>
+                  <div class="text-capitalize"><span class="badge bg-light text-dark border"><i class="fa fa-tag me-1 text-muted"></i>{{ appt.appointment_type }}</span></div>
+                  <div class="mt-1">
+                    {% set urgency_colors = {'low':'success', 'medium':'warning', 'high':'danger', 'emergency':'danger'} %}
+                    <span class="badge bg-{{ urgency_colors.get(appt.urgency, 'secondary') }} text-capitalize">{{ appt.urgency }} Urgency</span>
+                  </div>
+                </td>
+                <td>
+                  {% if appt.noshow_probability is not none %}
+                    <div class="d-flex flex-column gap-1">
+                      <span class="badge {% if appt.noshow_probability > 50 %}bg-danger{% elif appt.noshow_probability > 25 %}bg-warning text-dark{% else %}bg-success{% endif %} text-start py-2" style="width: fit-content;">
+                        <i class="fa fa-robot me-1"></i>No-Show Risk: {{ appt.noshow_probability|round(1) }}%
+                      </span>
+                    </div>
+                  {% else %}
+                    <span class="text-muted" style="font-size: 0.8rem;">No predictions</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge bg-{{ appt.status_badge_class }}">{{ appt.status|capitalize }}</span>
+                </td>
+                <td class="pe-4 text-end">
+                  {% if appt.status == 'pending' %}
+                    <div class="d-flex justify-content-end gap-2">
+                      <!-- Confirm Action -->
+                      <form action="{{ url_for('doctor.appointment_action', appt_id=appt.id) }}" method="POST" style="display:inline;">
+                        <input type="hidden" name="action" value="confirm">
+                        <button type="submit" class="btn btn-sm btn-success" title="Confirm Appointment">
+                          <i class="fa fa-check me-1"></i>Confirm
+                        </button>
+                      </form>
+
+                      <!-- Reject Action with trigger for inline notes / modal -->
+                      <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#reject-form-{{ appt.id }}" title="Reject Appointment">
+                        <i class="fa fa-times me-1"></i>Reject
+                      </button>
+                    </div>
+
+                    <!-- Collapsible inline reject reason form -->
+                    <div class="collapse mt-2" id="reject-form-{{ appt.id }}">
+                      <form action="{{ url_for('doctor.appointment_action', appt_id=appt.id) }}" method="POST" class="p-3 bg-light border rounded text-start">
+                        <input type="hidden" name="action" value="reject">
+                        <label class="form-label small fw-600">Reason for rejection:</label>
+                        <input type="text" name="notes" class="form-control form-control-sm mb-2" placeholder="e.g. Schedule conflict. Please re-schedule." required>
+                        <div class="d-flex gap-2 justify-content-end">
+                          <button type="button" class="btn btn-xs btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#reject-form-{{ appt.id }}">Cancel</button>
+                          <button type="submit" class="btn btn-xs btn-danger">Submit Rejection</button>
+                        </div>
+                      </form>
+                    </div>
+                  {% elif appt.status == 'confirmed' %}
+                    <a href="{{ url_for('doctor.create_prescription', appt_id=appt.id) }}" class="btn btn-sm btn-primary">
+                      <i class="fa fa-file-prescription me-1"></i>Consult & Prescribe
+                    </a>
+                  {% elif appt.status == 'completed' %}
+                    <span class="text-success small"><i class="fa fa-check-double me-1"></i>Completed</span>
+                  {% else %}
+                    <span class="text-muted small">—</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% if appt.symptoms %}
+                <tr class="table-light">
+                  <td colspan="6" class="ps-5 py-2">
+                    <span class="text-muted small"><strong>Patient Symptoms:</strong> {{ appt.symptoms }}</span>
+                  </td>
+                </tr>
+              {% endif %}
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="text-center py-5">
+        <i class="fa fa-calendar-times fa-3x mb-3" style="color:var(--border);"></i>
+        <p class="text-muted mb-0">No appointments found matching this filter.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

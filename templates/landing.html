@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+{% block title %}MediAI – AI-Powered Telemedicine Platform{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+{% endblock %}
+
+{% block body %}
+
+<!-- ── Navigation ─────────────────────────────────────────── -->
+<nav class="landing-nav">
+  <div class="container">
+    <div class="d-flex align-items-center justify-content-between">
+      <a href="{{ url_for('main.index') }}" class="nav-brand">
+        <div class="nav-brand-icon"><i class="fa fa-heartbeat"></i></div>
+        <span class="nav-brand-name">Medi<span>AI</span></span>
+      </a>
+      <div class="d-flex align-items-center gap-3">
+        <a href="#features" class="nav-link d-none d-md-block">Features</a>
+        <a href="#ai" class="nav-link d-none d-md-block">AI Technology</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary btn-sm">Sign In</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Get Started</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────────────── -->
+<section class="hero-section">
+  <div class="hero-bg-dots"></div>
+  <div class="hero-glow-1"></div>
+  <div class="hero-glow-2"></div>
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="hero-content">
+          <div class="hero-badge">
+            <span class="pulse-dot green"></span>
+            AI-Powered Healthcare Platform
+          </div>
+          <h1 class="hero-title">
+            Modern Healthcare<br>
+            Meets <span class="highlight">Artificial Intelligence</span>
+          </h1>
+          <p class="hero-subtitle">
+            MediAI connects patients and doctors seamlessly using machine learning
+            for intelligent appointment scheduling, health risk assessment, and
+            no-show prediction — making healthcare smarter and more accessible.
+          </p>
+          <div class="hero-cta">
+            <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">
+              <i class="fa fa-rocket me-2"></i>Get Started Free
+            </a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-lg glass" style="color:#fff;border:1px solid rgba(255,255,255,0.2);">
+              <i class="fa fa-sign-in-alt me-2"></i>Sign In
+            </a>
+          </div>
+          <div class="mt-4 d-flex gap-4">
+            <div>
+              <div class="fw-800 text-white" style="font-size:1.3rem;" data-counter data-target="2400">0</div>
+              <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);">Active Patients</div>
+            </div>
+            <div style="width:1px;background:rgba(255,255,255,0.1);"></div>
+            <div>
+              <div class="fw-800 text-white" style="font-size:1.3rem;" data-counter data-target="180">0</div>
+              <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);">Doctors</div>
+            </div>
+            <div style="width:1px;background:rgba(255,255,255,0.1);"></div>
+            <div>
+              <div class="fw-800 text-white" style="font-size:1.3rem;">94<span style="font-size:1rem;">%</span></div>
+              <div style="font-size:0.75rem;color:rgba(255,255,255,0.45);">AI Accuracy</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 d-none d-lg-block">
+        <div class="hero-visual">
+          <div class="hero-dashboard-preview">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:1rem;">
+              <div style="width:10px;height:10px;border-radius:50%;background:#FF5F57;"></div>
+              <div style="width:10px;height:10px;border-radius:50%;background:#FEBC2E;"></div>
+              <div style="width:10px;height:10px;border-radius:50%;background:#28C840;"></div>
+              <span style="color:rgba(255,255,255,0.3);font-size:0.7rem;margin-left:auto;">MediAI Dashboard</span>
+            </div>
+            <div class="mini-stat-row">
+              <div class="mini-stat">
+                <div class="value">1,248</div>
+                <div class="label">Patients</div>
+              </div>
+              <div class="mini-stat">
+                <div class="value">392</div>
+                <div class="label">Appts</div>
+              </div>
+              <div class="mini-stat">
+                <div class="value">94%</div>
+                <div class="label">AI Score</div>
+              </div>
+            </div>
+            <div class="mini-chart-bar">
+              {% for h in [40, 65, 45, 80, 55, 90, 70] %}
+              <div class="mini-bar" style="height:{{ h }}%;animation-delay:{{ loop.index0 * 0.1 }}s;"></div>
+              {% endfor %}
+            </div>
+            <div style="background:rgba(0,168,107,0.15);border:1px solid rgba(0,168,107,0.3);border-radius:10px;padding:0.75rem;display:flex;align-items:center;gap:0.75rem;">
+              <div style="width:36px;height:36px;border-radius:8px;background:rgba(0,168,107,0.2);display:flex;align-items:center;justify-content:center;color:#00D68F;font-size:1rem;flex-shrink:0;">
+                <i class="fa fa-robot"></i>
+              </div>
+              <div>
+                <div style="color:rgba(255,255,255,0.85);font-size:0.78rem;font-weight:600;">AI Recommendation</div>
+                <div style="color:rgba(255,255,255,0.45);font-size:0.7rem;">Tuesday 10:30 AM — High doctor availability</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Stats Banner ────────────────────────────────────────── -->
+<section class="stats-banner">
+  <div class="container">
+    <div class="row g-4 text-center">
+      {% for stat in [
+        ('50,000+', 'Consultations Completed'),
+        ('500+', 'Verified Doctors'),
+        ('98%', 'Patient Satisfaction'),
+        ('3 AI', 'Intelligent Models')
+      ] %}
+      <div class="col-6 col-md-3">
+        <div class="stat-number">{{ stat[0] }}</div>
+        <div class="stat-label">{{ stat[1] }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── Features ────────────────────────────────────────────── -->
+<section class="features-section" id="features">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div class="section-tag"><i class="fa fa-star me-1"></i>Platform Features</div>
+      <h2 class="section-title">Everything You Need in One Platform</h2>
+      <p class="section-subtitle mx-auto">
+        From AI-powered scheduling to digital prescriptions — MediAI delivers a complete
+        end-to-end healthcare experience.
+      </p>
+    </div>
+    <div class="row g-4">
+      {% set features = [
+        ('fa-brain', 'rgba(0,102,204,0.1)', 'var(--primary)', 'AI Appointment Scheduling', 'Machine learning recommends the optimal appointment time based on doctor availability, patient history, and urgency.'),
+        ('fa-chart-line', 'rgba(0,168,107,0.1)', 'var(--secondary)', 'No-Show Prediction', 'Predict patient attendance probability to minimize missed appointments and optimize clinic workflow.'),
+        ('fa-heartbeat', 'rgba(220,53,69,0.1)', '#DC3545', 'Health Risk Assessment', 'Assess hypertension, diabetes, and cardiac risk using multi-model ML analysis with instant results.'),
+        ('fa-file-prescription', 'rgba(255,107,53,0.1)', 'var(--accent)', 'Digital Prescriptions', 'Doctors create structured digital prescriptions patients can access anytime from their dashboard.'),
+        ('fa-calendar-check', 'rgba(23,162,184,0.1)', 'var(--info)', 'Smart Booking System', 'Patients request appointments, get AI time recommendations, and doctors approve or reschedule.'),
+        ('fa-chart-bar', 'rgba(255,193,7,0.1)', '#E6A800', 'Analytics Dashboard', 'Comprehensive analytics with Chart.js visualizations for appointments, patients, and AI metrics.')
+      ] %}
+      {% for icon, bg, color, title, desc in features %}
+      <div class="col-md-6 col-lg-4">
+        <div class="feature-card">
+          <div class="feature-icon" style="background:{{ bg }};color:{{ color }};">
+            <i class="fa {{ icon }}"></i>
+          </div>
+          <h3>{{ title }}</h3>
+          <p>{{ desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── AI Section ──────────────────────────────────────────── -->
+<section class="ai-section" id="ai">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <div class="section-tag" style="background:rgba(0,168,107,0.15);color:#00D68F;">
+          <i class="fa fa-robot me-1"></i>Powered by Machine Learning
+        </div>
+        <h2 class="section-title" style="color:#fff;">Three AI Models Working for You</h2>
+        <p style="color:rgba(255,255,255,0.6);line-height:1.7;margin-bottom:2rem;">
+          MediAI uses Scikit-learn powered models trained on thousands of healthcare records to deliver
+          accurate predictions and intelligent recommendations.
+        </p>
+        {% for model, acc, desc in [
+          ('Appointment Scheduler', '91%', 'Random Forest — recommends optimal time slots'),
+          ('No-Show Predictor', '87%', 'Gradient Boosting — predicts attendance probability'),
+          ('Health Risk Analyzer', '89%', 'Multi-RF — hypertension, diabetes, cardiac risk')
+        ] %}
+        <div class="d-flex align-items-start gap-3 mb-3">
+          <div style="width:44px;height:44px;border-radius:10px;background:rgba(0,102,204,0.2);display:flex;align-items:center;justify-content:center;color:var(--primary);flex-shrink:0;">
+            <i class="fa fa-brain"></i>
+          </div>
+          <div>
+            <div style="color:#fff;font-weight:700;font-size:0.9rem;">{{ model }}
+              <span class="badge bg-success ms-2" style="font-size:0.65rem;">{{ acc }} Accuracy</span>
+            </div>
+            <div style="color:rgba(255,255,255,0.5);font-size:0.8rem;">{{ desc }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="col-lg-6">
+        <div class="glass p-4">
+          <div class="ai-badge mb-3"><i class="fa fa-robot me-1"></i>AI Output Example</div>
+          <div class="mb-4">
+            <div style="color:rgba(255,255,255,0.5);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.5rem;">Appointment Recommendation</div>
+            <div style="background:rgba(0,102,204,0.15);border:1px solid rgba(0,102,204,0.3);border-radius:10px;padding:1rem;">
+              <div style="color:#fff;font-weight:700;"><i class="fa fa-clock me-2" style="color:var(--primary);"></i>Tuesday 10:30 AM</div>
+              <div style="color:rgba(255,255,255,0.55);font-size:0.8rem;margin-top:4px;">Recommendation generated because doctor availability is high and waiting time is low.</div>
+            </div>
+          </div>
+          <div class="mb-4">
+            <div style="color:rgba(255,255,255,0.5);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.5rem;">Attendance Prediction</div>
+            <div style="background:rgba(0,168,107,0.15);border:1px solid rgba(0,168,107,0.3);border-radius:10px;padding:1rem;">
+              <div style="color:#fff;font-weight:700;"><i class="fa fa-user-check me-2" style="color:var(--secondary);"></i>Attendance Probability: 87%</div>
+              <div class="progress mt-2" style="height:8px;"><div class="progress-bar" style="width:87%;background:var(--secondary);border-radius:999px;"></div></div>
+            </div>
+          </div>
+          <div>
+            <div style="color:rgba(255,255,255,0.5);font-size:0.75rem;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.5rem;">Health Risk Assessment</div>
+            <div style="background:rgba(255,193,7,0.1);border:1px solid rgba(255,193,7,0.3);border-radius:10px;padding:1rem;">
+              <div style="color:#fff;font-weight:700;"><i class="fa fa-exclamation-triangle me-2" style="color:#FFC107;"></i>Hypertension Risk: Medium</div>
+              <div style="color:rgba(255,255,255,0.55);font-size:0.8rem;margin-top:4px;">Based on BP readings, age, and lifestyle factors.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Testimonials ────────────────────────────────────────── -->
+<section class="testimonials-section">
+  <div class="container">
+    <div class="text-center mb-5">
+      <div class="section-tag"><i class="fa fa-quote-left me-1"></i>Testimonials</div>
+      <h2 class="section-title">Trusted by Healthcare Professionals</h2>
+    </div>
+    <div class="row g-4">
+      {% for name, role, text, stars in [
+        ('Dr. Sarah Johnson', 'Cardiologist', 'MediAI has transformed how I manage my patient appointments. The AI scheduling is remarkably accurate and saves me hours every week.', 5),
+        ('Alex Thompson', 'Patient', 'The health risk assessment gave me insights I never had before. It prompted me to see my doctor early, and we caught an issue in time.', 5),
+        ('Dr. Michael Chen', 'Neurologist', 'The no-show prediction tool has reduced our clinic\'s missed appointments by over 30%. The analytics dashboard is beautiful and informative.', 5)
+      ] %}
+      <div class="col-md-4">
+        <div class="testimonial-card">
+          <div class="testimonial-stars">{% for i in range(stars) %}<i class="fa fa-star"></i>{% endfor %}</div>
+          <p class="testimonial-text">"{{ text }}"</p>
+          <div class="testimonial-author">
+            <div class="avatar avatar-primary">{{ name[:2]|upper }}</div>
+            <div>
+              <div class="testimonial-name">{{ name }}</div>
+              <div class="testimonial-role">{{ role }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ─────────────────────────────────────────────────── -->
+<section class="cta-section">
+  <div class="container">
+    <h2>Ready to Transform Your Healthcare?</h2>
+    <p>Join thousands of patients and doctors already using MediAI for smarter, more connected healthcare.</p>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-lg" style="background:#fff;color:var(--primary);font-weight:700;border-radius:12px;">
+        <i class="fa fa-user-plus me-2"></i>Create Free Account
+      </a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-lg" style="background:rgba(255,255,255,0.15);color:#fff;border:1px solid rgba(255,255,255,0.3);border-radius:12px;">
+        <i class="fa fa-sign-in-alt me-2"></i>Sign In
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ──────────────────────────────────────────────── -->
+<footer class="footer">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <strong style="color:rgba(255,255,255,0.7);">MediAI</strong> — AI-Powered Telemedicine Platform
+      </div>
+      <div class="d-flex gap-3">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Contact</a>
+      </div>
+      <div>© 2024 MediAI. All rights reserved.</div>
+    </div>
+  </div>
+</footer>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Smooth scroll for anchor links
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', e => {
+      e.preventDefault();
+      const target = document.querySelector(a.getAttribute('href'));
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+</script>
+{% endblock %}

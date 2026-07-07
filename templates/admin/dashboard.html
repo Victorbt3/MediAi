@@ -1,0 +1,207 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Admin Dashboard – MediAI{% endblock %}
+{% block page_icon %}toolbox{% endblock %}
+{% block page_title %}Admin Console{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-section-label">Main Menu</span>
+<a href="{{ url_for('admin.dashboard') }}" class="nav-item active">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1>Platform Operations</h1>
+    <p>Monitor platform usage, active medical resources, and scheduling trends.</p>
+  </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="stats-grid mb-4">
+  <div class="stat-card primary">
+    <div class="stat-icon"><i class="fa fa-users"></i></div>
+    <div class="stat-value" data-counter data-target="{{ total_users }}">{{ total_users }}</div>
+    <div class="stat-label">Total Users</div>
+    <div class="stat-change up"><i class="fa fa-user-md me-1"></i>{{ total_doctors }} Doctors &nbsp;·&nbsp; <i class="fa fa-user-injured me-1"></i>{{ total_patients }} Patients</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-icon"><i class="fa fa-calendar-check"></i></div>
+    <div class="stat-value" data-counter data-target="{{ total_appointments }}">{{ total_appointments }}</div>
+    <div class="stat-label">Appointments</div>
+    <div class="stat-change up"><i class="fa fa-check-double me-1"></i>{{ completed_appointments }} Completed &nbsp;·&nbsp; <i class="fa fa-clock me-1"></i>{{ pending_appointments }} Pending</div>
+  </div>
+  <div class="stat-card warning">
+    <div class="stat-icon"><i class="fa fa-file-prescription"></i></div>
+    <div class="stat-value" data-counter data-target="{{ total_prescriptions }}">{{ total_prescriptions }}</div>
+    <div class="stat-label">Prescriptions</div>
+    <div class="stat-change up"><i class="fa fa-signature"></i> Active orders</div>
+  </div>
+  <div class="stat-card info">
+    <div class="stat-icon"><i class="fa fa-stethoscope"></i></div>
+    <div class="stat-value" data-counter data-target="{{ total_doctors }}">{{ total_doctors }}</div>
+    <div class="stat-label">Active Providers</div>
+    <div class="stat-change up"><i class="fa fa-user-md"></i> Credentialed</div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <!-- 7-Day Appointment Trend -->
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header"><i class="fa fa-chart-bar me-2 text-primary"></i>Appointment Trends (Last 7 Days)</div>
+      <div class="card-body" style="min-height: 300px; position: relative;">
+        <div style="height:250px;">
+          <canvas id="appointmentsChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Specialization breakdown -->
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="fa fa-chart-pie me-2 text-success"></i>Provider Specialties</div>
+      <div class="card-body d-flex flex-column justify-content-center" style="min-height: 300px; position: relative;">
+        <div style="height:220px;">
+          <canvas id="specChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left column: Recent Users list -->
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="fa fa-user-plus me-2 text-warning"></i>Recently Registered Users</div>
+      <div class="card-body p-0">
+        {% if recent_users %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size:0.85rem;">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">Name</th>
+                  <th>Role</th>
+                  <th class="pe-4 text-end">Registered</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for u in recent_users %}
+                  <tr>
+                    <td class="ps-4">
+                      <div class="d-flex align-items-center gap-2">
+                        <div class="avatar avatar-sm" style="background:var(--primary-light); color:var(--primary); font-size:0.8rem;">
+                          {{ u.get_initials() }}
+                        </div>
+                        <div>
+                          <div class="fw-600">{{ u.name }}</div>
+                          <div class="text-muted" style="font-size: 0.72rem;">{{ u.email }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      {% set badge_colors = {'admin':'danger', 'doctor':'primary', 'patient':'success'} %}
+                      <span class="badge bg-{{ badge_colors.get(u.role, 'secondary') }} text-capitalize">{{ u.role }}</span>
+                    </td>
+                    <td class="pe-4 text-end text-muted">{{ u.created_at.strftime('%b %d, %H:%M') }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4">
+            <p class="text-muted mb-0">No users registered recently.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right column: Provider Directory -->
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-header"><i class="fa fa-user-md me-2 text-info"></i>Provider Directory</div>
+      <div class="card-body p-0">
+        {% if doctors %}
+          <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" style="font-size:0.85rem;">
+              <thead class="table-light">
+                <tr>
+                  <th class="ps-4">Provider</th>
+                  <th>Specialty</th>
+                  <th class="pe-4 text-end">Experience</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for doc in doctors %}
+                  <tr>
+                    <td class="ps-4">
+                      <div class="d-flex align-items-center gap-2">
+                        <div class="avatar avatar-sm" style="background:var(--secondary-light); color:var(--secondary); font-size:0.8rem;">
+                          {{ doc.get_initials() }}
+                        </div>
+                        <div>
+                          <div class="fw-600">Dr. {{ doc.name }}</div>
+                          <div class="text-muted" style="font-size: 0.72rem;">{{ doc.email }}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span class="badge bg-light text-dark border">{{ doc.doctor_profile.specialization if doc.doctor_profile else 'General' }}</span>
+                    </td>
+                    <td class="pe-4 text-end text-muted">{{ doc.doctor_profile.experience_years if doc.doctor_profile else 0 }} Yrs</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="text-center py-4">
+            <p class="text-muted mb-0">No providers registered yet.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // 7-day appointments chart
+    const labels = {{ chart_labels | tojson }};
+    const data = {{ chart_data | tojson }};
+    initAppointmentsChart('appointmentsChart', labels, data);
+
+    // Specialization breakdown chart
+    const specLabels = [];
+    const specData = [];
+    {% for spec, count in spec_data %}
+      specLabels.push("{{ spec }}");
+      specData.push({{ count }});
+    {% endfor %}
+    initSpecChart('specChart', specLabels, specData);
+  });
+
+  // Animated counters
+  document.querySelectorAll('[data-counter]').forEach(el => {
+    const target = parseInt(el.dataset.target);
+    if (!isNaN(target)) {
+      let i = 0;
+      const step = Math.max(1, Math.ceil(target / 30));
+      const t = setInterval(() => {
+        i = Math.min(i + step, target);
+        el.textContent = i;
+        if (i >= target) clearInterval(t);
+      }, 40);
+    }
+  });
+</script>
+{% endblock %}

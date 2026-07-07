@@ -1,0 +1,184 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Book Appointment – MediAI{% endblock %}
+{% block page_icon %}calendar-alt{% endblock %}
+{% block page_title %}Appointments{% endblock %}
+
+{% block sidebar_nav %}
+<a href="{{ url_for('patient.dashboard') }}" class="nav-item">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+<a href="{{ url_for('patient.appointments') }}" class="nav-item active">
+  <i class="fa fa-calendar-alt"></i><span>Appointments</span>
+</a>
+<a href="{{ url_for('patient.prescriptions') }}" class="nav-item">
+  <i class="fa fa-file-prescription"></i><span>Prescriptions</span>
+</a>
+<a href="{{ url_for('patient.medical_history') }}" class="nav-item">
+  <i class="fa fa-notes-medical"></i><span>Medical History</span>
+</a>
+<a href="{{ url_for('patient.ai_health') }}" class="nav-item">
+  <i class="fa fa-brain"></i><span>AI Health Insights</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>My Appointments</h1>
+  <p>Book, manage, and track all your medical appointments.</p>
+</div>
+
+<div class="row g-4">
+  <!-- Book New Appointment -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">
+        <i class="fa fa-calendar-plus me-2 text-primary"></i>Book New Appointment
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('appointments.book') }}" id="appointmentBookingForm">
+
+          <div class="mb-3">
+            <label class="form-label">Select Doctor</label>
+            <select name="doctor_id" id="doctorSelect" class="form-select" required>
+              <option value="">— Choose a doctor —</option>
+              {% for doc in doctors %}
+              <option value="{{ doc.id }}">
+                Dr. {{ doc.name }}
+                {% if doc.doctor_profile %}· {{ doc.doctor_profile.specialization }}{% endif %}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Appointment Type</label>
+            <select name="appointment_type" id="appointmentType" class="form-select">
+              <option value="general">General Consultation</option>
+              <option value="follow-up">Follow-up Visit</option>
+              <option value="specialist">Specialist Consultation</option>
+              <option value="emergency">Emergency</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Urgency Level</label>
+            <select name="urgency" id="urgencyLevel" class="form-select">
+              <option value="low">Low</option>
+              <option value="normal" selected>Normal</option>
+              <option value="high">High</option>
+              <option value="emergency">Emergency</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Preferred Date & Time</label>
+            <input type="datetime-local" name="requested_date" id="requestedDate" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Describe Your Symptoms</label>
+            <textarea name="symptoms" class="form-control" rows="3" placeholder="Briefly describe your symptoms or reason for visit…"></textarea>
+          </div>
+
+          <!-- AI Recommendation box (populated by JS) -->
+          <div id="aiRecommendation" style="display:none;margin-bottom:1rem;"></div>
+
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="fa fa-calendar-check me-2"></i>Request Appointment
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Appointment List -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa fa-list me-2 text-primary"></i>All Appointments</span>
+        <span class="badge bg-primary">{{ appointments|length }} total</span>
+      </div>
+      <div class="card-body p-0">
+        {% if appointments %}
+        <div class="table-responsive">
+          <table class="table mb-0">
+            <thead>
+              <tr>
+                <th>Doctor</th>
+                <th>Date & Time</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>AI Insight</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for appt in appointments %}
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="avatar avatar-sm avatar-primary">{{ appt.doctor.get_initials() }}</div>
+                    <span class="fw-600" style="font-size:0.85rem;">Dr. {{ appt.doctor.name.split()[-1] }}</span>
+                  </div>
+                </td>
+                <td style="font-size:0.85rem;">
+                  <div class="fw-600">{{ appt.requested_date.strftime('%b %d, %Y') }}</div>
+                  <div class="text-muted">{{ appt.requested_date.strftime('%I:%M %p') }}</div>
+                </td>
+                <td><span class="badge bg-info text-white">{{ appt.appointment_type | capitalize }}</span></td>
+                <td><span class="badge bg-{{ appt.status_badge_class }}">{{ appt.status | capitalize }}</span></td>
+                <td>
+                  {% if appt.noshow_probability is not none %}
+                  <small class="text-{{ 'success' if appt.noshow_probability < 0.3 else 'warning' if appt.noshow_probability < 0.5 else 'danger' }}">
+                    {{ ((1 - appt.noshow_probability) * 100) | int }}% attend
+                  </small>
+                  {% else %}<small class="text-muted">—</small>{% endif %}
+                </td>
+                <td>
+                  {% if appt.status in ('pending', 'confirmed') %}
+                  <form method="POST" action="{{ url_for('appointments.cancel', appt_id=appt.id) }}" onsubmit="return confirm('Cancel this appointment?')">
+                    <button class="btn btn-sm" style="border:1px solid var(--danger);color:var(--danger);background:none;" type="submit">
+                      <i class="fa fa-times"></i>
+                    </button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              <!-- AI recommendation row -->
+              {% if appt.ai_recommended_time %}
+              <tr style="background:rgba(0,102,204,0.03);">
+                <td colspan="6" style="padding:0.4rem 1rem 0.6rem 3.5rem;border-bottom:1px solid var(--border);">
+                  <small><i class="fa fa-robot me-1" style="color:var(--primary);"></i>
+                  <strong>AI Rec:</strong> {{ appt.ai_recommended_time }}
+                  — <em class="text-muted">{{ appt.ai_recommendation_reason }}</em></small>
+                </td>
+              </tr>
+              {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+          <i class="fa fa-calendar-times fa-3x mb-3" style="color:var(--border);"></i>
+          <p class="text-muted">No appointments yet. Book your first one!</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Set min datetime to now
+  const dtInput = document.getElementById('requestedDate');
+  if (dtInput) {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    dtInput.min = now.toISOString().slice(0, 16);
+  }
+</script>
+<script src="{{ url_for('static', filename='js/ai.js') }}"></script>
+{% endblock %}

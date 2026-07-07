@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block body %}
+<div class="app-wrapper">
+
+  <!-- ── Sidebar ─────────────────────────────────────────── -->
+  <nav class="sidebar" id="sidebar">
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon"><i class="fa fa-heartbeat"></i></div>
+      <div class="sidebar-logo-text">Medi<span>AI</span></div>
+    </div>
+
+    <!-- User info -->
+    <div class="sidebar-user">
+      <div class="avatar avatar-primary" style="background:linear-gradient(135deg,#0066CC,#00A86B);color:#fff;font-size:1rem;">
+        {{ current_user.get_initials() }}
+      </div>
+      <div class="sidebar-user-info">
+        <div class="name">{{ current_user.name }}</div>
+        <div class="role">{{ current_user.role | capitalize }}</div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="sidebar-nav">
+      {% block sidebar_nav %}{% endblock %}
+    </div>
+
+    <!-- Footer links -->
+    <div class="sidebar-footer">
+      <a href="{{ url_for('auth.logout') }}" class="nav-item text-danger">
+        <i class="fa fa-sign-out-alt"></i>
+        <span>Sign Out</span>
+      </a>
+    </div>
+  </nav>
+
+  <!-- ── Main Content ────────────────────────────────────── -->
+  <div class="main-content">
+
+    <!-- Top Nav -->
+    <div class="topnav">
+      <div class="topnav-title">
+        <i class="fa fa-{% block page_icon %}home{% endblock %} me-2" style="color:var(--primary);"></i>
+        {% block page_title %}Dashboard{% endblock %}
+      </div>
+      <div class="topnav-actions">
+        <!-- Notifications Dropdown -->
+        <div class="dropdown">
+          <div class="topnav-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications" style="cursor:pointer; position:relative;">
+            <i class="fa fa-bell"></i>
+            <span class="notif-dot" id="notifDot"></span>
+          </div>
+          <ul class="dropdown-menu dropdown-menu-end p-0 shadow border-0" style="width: 320px; border-radius: 12px; overflow: hidden; font-size: 0.85rem; z-index: 1050;">
+            <li class="bg-primary text-white p-3 d-flex justify-content-between align-items-center">
+              <span class="fw-700">Notifications</span>
+              <button class="btn btn-xs btn-outline-light py-0 px-2" id="clearNotifsBtn" style="font-size:0.75rem;">Clear All</button>
+            </li>
+            <div id="notificationsList" style="max-height: 250px; overflow-y: auto;">
+              {% if current_user.role == 'doctor' %}
+                <li class="p-3 border-bottom d-flex gap-3 align-items-start notif-item" style="background: var(--bg);">
+                  <div class="avatar avatar-sm bg-warning-light text-warning" style="flex-shrink:0;"><i class="fa fa-clock"></i></div>
+                  <div>
+                    <div class="fw-600">New Consultation Request</div>
+                    <div class="text-muted small">Alex Thompson requested a follow-up.</div>
+                    <div class="text-muted" style="font-size:0.7rem; margin-top:2px;">5 mins ago</div>
+                  </div>
+                </li>
+                <li class="p-3 border-bottom d-flex gap-3 align-items-start notif-item">
+                  <div class="avatar avatar-sm bg-success-light text-success" style="flex-shrink:0;"><i class="fa fa-check-circle"></i></div>
+                  <div>
+                    <div class="fw-600">AI Patient Analysis</div>
+                    <div class="text-muted small">No-show prediction generated for Maria Garcia.</div>
+                    <div class="text-muted" style="font-size:0.7rem; margin-top:2px;">1 hour ago</div>
+                  </div>
+                </li>
+              {% elif current_user.role == 'admin' %}
+                <li class="p-3 border-bottom d-flex gap-3 align-items-start notif-item" style="background: var(--bg);">
+                  <div class="avatar avatar-sm bg-info-light text-info" style="flex-shrink:0;"><i class="fa fa-user-plus"></i></div>
+                  <div>
+                    <div class="fw-600">New User Registered</div>
+                    <div class="text-muted small">David Kim registered as a new patient.</div>
+                    <div class="text-muted" style="font-size:0.7rem; margin-top:2px;">12 mins ago</div>
+                  </div>
+                </li>
+              {% else %}
+                <li class="p-3 border-bottom d-flex gap-3 align-items-start notif-item" style="background: var(--bg);">
+                  <div class="avatar avatar-sm bg-success-light text-success" style="flex-shrink:0;"><i class="fa fa-calendar-check"></i></div>
+                  <div>
+                    <div class="fw-600">Appointment Confirmed</div>
+                    <div class="text-muted small">Dr. Johnson confirmed your consultation.</div>
+                    <div class="text-muted" style="font-size:0.7rem; margin-top:2px;">15 mins ago</div>
+                  </div>
+                </li>
+                <li class="p-3 border-bottom d-flex gap-3 align-items-start notif-item">
+                  <div class="avatar avatar-sm bg-primary-light text-primary" style="flex-shrink:0;"><i class="fa fa-pills"></i></div>
+                  <div>
+                    <div class="fw-600">Prescription Issued</div>
+                    <div class="text-muted small">Dr. Johnson signed a digital prescription.</div>
+                    <div class="text-muted" style="font-size:0.7rem; margin-top:2px;">1 hour ago</div>
+                  </div>
+                </li>
+              {% endif %}
+            </div>
+          </ul>
+        </div>
+
+        <!-- Settings Cog (triggers Modal) -->
+        <div class="topnav-icon-btn" data-bs-toggle="modal" data-bs-target="#settingsModal" title="Settings" style="cursor:pointer;">
+          <i class="fa fa-cog"></i>
+        </div>
+
+        <div class="avatar avatar-sm avatar-primary ms-1" style="background:linear-gradient(135deg,#0066CC,#00A86B);color:#fff;">
+          {{ current_user.get_initials() }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Page Content -->
+    <div class="page-content">
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+
+</div>
+
+<!-- Mobile sidebar toggle -->
+<button class="sidebar-toggle" id="sidebarToggle">
+  <i class="fa fa-bars"></i>
+</button>
+
+<!-- Settings Modal -->
+<div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalLabel" aria-hidden="true" style="z-index: 1100;">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 16px;">
+      <div class="modal-header bg-light border-0">
+        <h5 class="modal-title fw-700" id="settingsModalLabel"><i class="fa fa-cog me-2 text-primary"></i>Platform Settings</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4" style="font-size:0.9rem;">
+        <form id="settingsForm">
+          <div class="mb-3">
+            <h6 class="fw-700 text-secondary mb-2" style="font-size:0.75rem; letter-spacing:0.05em; font-weight: 700;">USER PROFILE</h6>
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label small fw-600">Display Name</label>
+                <input type="text" class="form-control form-control-sm" value="{{ current_user.name }}" id="settingsName">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-600">Email Address</label>
+                <input type="email" class="form-control form-control-sm" value="{{ current_user.email }}" readonly>
+                <span class="text-muted" style="font-size:0.7rem;">Email address cannot be changed in demo mode.</span>
+              </div>
+            </div>
+          </div>
+          
+          <hr class="my-4">
+          
+          <div class="mb-3">
+            <h6 class="fw-700 text-secondary mb-2" style="font-size:0.75rem; letter-spacing:0.05em; font-weight: 700;">AI CONTROLS</h6>
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" role="switch" id="toggleAiAssist" checked>
+              <label class="form-check-label small fw-600" for="toggleAiAssist">Enable Real-Time AI Diagnosis Suggestions</label>
+            </div>
+            <div class="form-check form-switch mb-2">
+              <input class="form-check-input" type="checkbox" role="switch" id="toggleNoShowAlert" checked>
+              <label class="form-check-label small fw-600" for="toggleNoShowAlert">Highlight High-Risk No-Shows (>50%)</label>
+            </div>
+          </div>
+          
+          <hr class="my-4">
+          
+          <div class="mb-3">
+            <h6 class="fw-700 text-secondary mb-2" style="font-size:0.75rem; letter-spacing:0.05em; font-weight: 700;">THEME PREFERENCE</h6>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="themeRadio" id="themeLight" value="light" checked>
+              <label class="form-check-label small" for="themeLight">Light Theme (Default)</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="themeRadio" id="themeDark" value="dark">
+              <label class="form-check-label small" for="themeDark">Dark Theme</label>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer border-0 bg-light">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-sm btn-primary" id="saveSettingsBtn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    // Clear notifications
+    const clearNotifsBtn = document.getElementById('clearNotifsBtn');
+    const notifDot = document.getElementById('notifDot');
+    const notifsList = document.getElementById('notificationsList');
+
+    if (clearNotifsBtn) {
+      clearNotifsBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        if (notifsList) {
+          notifsList.innerHTML = '<li class="p-3 text-center text-muted small">No notifications</li>';
+        }
+        if (notifDot) {
+          notifDot.style.display = 'none';
+        }
+      });
+    }
+
+    // Save settings simulated action
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    if (saveSettingsBtn) {
+      saveSettingsBtn.addEventListener('click', function() {
+        const modalEl = document.getElementById('settingsModal');
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        
+        const nameVal = document.getElementById('settingsName').value;
+        const themeVal = document.querySelector('input[name="themeRadio"]:checked').value;
+        
+        alert('Settings saved successfully!\nTheme: ' + themeVal + '\nDisplay Name: ' + nameVal);
+        
+        // Simple dark mode toggle mock via CSS filter inversion
+        if (themeVal === 'dark') {
+          document.body.style.filter = 'invert(0.9) hue-rotate(180deg)';
+          document.querySelectorAll('img, video, canvas, .avatar').forEach(el => el.style.filter = 'invert(1) hue-rotate(180deg)');
+        } else {
+          document.body.style.filter = '';
+          document.querySelectorAll('img, video, canvas, .avatar').forEach(el => el.style.filter = '');
+        }
+        
+        modal.hide();
+      });
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,415 @@
+{% extends "dashboard_base.html" %}
+{% block title %}Create Prescription – MediAI{% endblock %}
+{% block page_icon %}file-prescription{% endblock %}
+{% block page_title %}Digital Prescription Builder{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-section-label">Main Menu</span>
+<a href="{{ url_for('doctor.dashboard') }}" class="nav-item">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+<a href="{{ url_for('doctor.appointments') }}" class="nav-item active">
+  <i class="fa fa-calendar-alt"></i><span>Appointments</span>
+</a>
+<a href="{{ url_for('doctor.patients') }}" class="nav-item">
+  <i class="fa fa-user-injured"></i><span>My Patients</span>
+</a>
+<a href="{{ url_for('doctor.analytics') }}" class="nav-item">
+  <i class="fa fa-chart-line"></i><span>Analytics</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <a href="{{ url_for('doctor.appointments') }}" class="btn btn-sm btn-outline-secondary"><i class="fa fa-arrow-left me-1"></i>Back to Appointments</a>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Patient Alert & Vitals Summary -->
+  <div class="col-lg-4">
+    <div class="card mb-4 bg-light">
+      <div class="card-body">
+        <h5 class="fw-700 mb-3"><i class="fa fa-user me-2 text-primary"></i>Patient Information</h5>
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="avatar avatar-md" style="background:var(--primary-light); color:var(--primary);">
+            {{ appointment.patient.get_initials() }}
+          </div>
+          <div>
+            <h6 class="fw-700 mb-0">{{ appointment.patient.name }}</h6>
+            <div class="text-muted small">ID: #{{ appointment.patient.id }}</div>
+          </div>
+        </div>
+
+        {% if appointment.patient.patient_profile %}
+          {% set profile = appointment.patient.patient_profile %}
+          <div class="small">
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Age / Gender:</span>
+              <span class="fw-600">{{ profile.age or '—' }} yrs / {{ profile.gender|capitalize or '—' }}</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Weight / Height:</span>
+              <span class="fw-600">{{ profile.weight_kg or '—' }} kg / {{ profile.height_cm or '—' }} cm</span>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Blood Type:</span>
+              <span class="fw-600">{{ profile.blood_type or '—' }}</span>
+            </div>
+          </div>
+
+          {% if profile.allergies %}
+            <div class="alert alert-danger py-2 px-3 mt-3 mb-0" style="font-size:0.8rem;">
+              <i class="fa fa-exclamation-triangle me-2"></i>
+              <strong>ALLERGY ALERT:</strong><br>
+              {{ profile.allergies }}
+            </div>
+          {% else %}
+            <div class="alert alert-success py-2 px-3 mt-3 mb-0" style="font-size:0.8rem;">
+              <i class="fa fa-check-circle me-2"></i>No allergies reported.
+            </div>
+          {% endif %}
+        {% else %}
+          <p class="text-muted small mb-0">No medical profile recorded for this patient.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Appointment Reference -->
+    <div class="card">
+      <div class="card-body small">
+        <h6 class="fw-700 mb-2"><i class="fa fa-info-circle me-2 text-secondary"></i>Appointment Details</h6>
+        <div class="mb-1"><strong>Type:</strong> <span class="text-capitalize">{{ appointment.appointment_type }}</span></div>
+        <div class="mb-1"><strong>Urgency:</strong> <span class="text-capitalize">{{ appointment.urgency }}</span></div>
+        <div class="mb-1"><strong>Date:</strong> {{ appointment.requested_date.strftime('%b %d, %Y at %I:%M %p') }}</div>
+        {% if appointment.symptoms %}
+          <hr class="my-2">
+          <div><strong>Reported Symptoms:</strong></div>
+          <div class="text-muted mt-1 italic">{{ appointment.symptoms }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- AI Clinical Decision Support (CDSS) -->
+    <div class="ai-card mt-3">
+      <div class="ai-badge mb-2"><i class="fa fa-robot me-1"></i>Clinical Support AI</div>
+      <h6 class="text-white fw-700 mb-2">MediAI Clinical Recommender</h6>
+      <p class="text-white-50 mb-3" style="font-size:0.8rem;">
+        Get automated diagnosis recommendations, safety checks against allergies, and follow-up guidance.
+      </p>
+      <button type="button" class="btn btn-sm w-100 btn-light text-primary fw-600" id="generateRecommendationsBtn">
+        <i class="fa fa-magic me-2"></i>Generate suggestions
+      </button>
+
+      <div id="aiRecommenderResult" class="mt-3 text-start" style="display:none;">
+        <hr style="border-color: rgba(255,255,255,0.25);">
+        
+        <!-- Allergy Alert block -->
+        <div id="aiWarnings" class="mb-3"></div>
+
+        <!-- Diagnosis suggestion -->
+        <div class="mb-3">
+          <div class="text-white-50 small fw-600">SUGGESTED DIAGNOSIS</div>
+          <div class="text-white fw-700" id="aiDiagnosisVal">—</div>
+          <button type="button" class="btn btn-xs btn-outline-light mt-1 py-0 px-2" id="applyDiagnosisBtn" style="font-size:0.75rem;">
+            <i class="fa fa-check me-1"></i>Apply Diagnosis
+          </button>
+        </div>
+
+        <!-- Medications list -->
+        <div class="mb-3">
+          <div class="text-white-50 small fw-600">SUGGESTED MEDICATIONS</div>
+          <div class="text-white-50 small" id="aiMedsVal" style="font-size:0.8rem; line-height:1.35;">—</div>
+          <button type="button" class="btn btn-xs btn-outline-light mt-1 py-0 px-2" id="applyMedsBtn" style="font-size:0.75rem;">
+            <i class="fa fa-prescription-bottle me-1"></i>Apply Medications
+          </button>
+        </div>
+
+        <!-- Follow-up suggestion -->
+        <div>
+          <div class="text-white-50 small fw-600">RECOMMENDED FOLLOW-UP</div>
+          <div class="text-white small fw-700" id="aiFollowUpVal">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Digital Rx Builder Form -->
+  <div class="col-lg-8">
+    <form action="{{ url_for('doctor.create_prescription', appt_id=appointment.id) }}" method="POST" id="rxForm">
+      
+      <!-- Diagnosis & Symptoms Update -->
+      <div class="card mb-4">
+        <div class="card-header"><i class="fa fa-notes-medical me-2 text-primary"></i>Clinical Assessment</div>
+        <div class="card-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-600">Chief Symptoms *</label>
+              <input type="text" name="symptoms" class="form-control" placeholder="Symptoms observed..." value="{{ appointment.symptoms or '' }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Primary Diagnosis *</label>
+              <input type="text" name="diagnosis" class="form-control" placeholder="Primary diagnosis..." required>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Clinical Consultation Notes</label>
+              <textarea name="notes" rows="3" class="form-control" placeholder="Enter findings, physical exam stats, test recommendations, etc."></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Medicines Prescribed -->
+      <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <span><i class="fa fa-pills me-2 text-success"></i>Medications</span>
+          <button type="button" class="btn btn-sm btn-outline-success" id="addMedicineBtn"><i class="fa fa-plus me-1"></i>Add Medicine</button>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive">
+            <table class="table align-middle mb-0" id="medicinesTable" style="font-size:0.88rem;">
+              <thead class="table-light">
+                <tr>
+                  <th style="width: 25%;">Medicine Name</th>
+                  <th style="width: 15%;">Dosage</th>
+                  <th style="width: 20%;">Frequency</th>
+                  <th style="width: 15%;">Duration</th>
+                  <th style="width: 20%;">Instructions</th>
+                  <th style="width: 5%;"></th>
+                </tr>
+              </thead>
+              <tbody id="medicinesContainer">
+                <!-- Initial Row -->
+                <tr class="medicine-row">
+                  <td>
+                    <input type="text" name="med_name[]" class="form-control form-control-sm" placeholder="e.g. Amoxicillin" required>
+                  </td>
+                  <td>
+                    <input type="text" name="med_dosage[]" class="form-control form-control-sm" placeholder="e.g. 500mg" required>
+                  </td>
+                  <td>
+                    <select name="med_frequency[]" class="form-select form-select-sm" required>
+                      <option value="Once daily (OD)">Once daily (OD)</option>
+                      <option value="Twice daily (BD)">Twice daily (BD)</option>
+                      <option value="Three times daily (TD)">Three times daily (TD)</option>
+                      <option value="Four times daily (QD)">Four times daily (QD)</option>
+                      <option value="As needed (PRN)">As needed (PRN)</option>
+                    </select>
+                  </td>
+                  <td>
+                    <input type="text" name="med_duration[]" class="form-control form-control-sm" placeholder="e.g. 7 Days" required>
+                  </td>
+                  <td>
+                    <input type="text" name="med_instructions[]" class="form-control form-control-sm" placeholder="e.g. Take after food">
+                  </td>
+                  <td class="text-center">
+                    <button type="button" class="btn btn-sm text-danger remove-med-btn"><i class="fa fa-trash"></i></button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- General Instructions & Submission -->
+      <div class="card mb-4">
+        <div class="card-header"><i class="fa fa-info-circle me-2 text-warning"></i>General Instructions</div>
+        <div class="card-body">
+          <div class="mb-3">
+            <textarea name="general_instructions" rows="2" class="form-control" placeholder="General directives, diet recommendations, follow-up timelines, etc."></textarea>
+          </div>
+          <div class="d-flex justify-content-between align-items-center">
+            <span class="text-muted small"><i class="fa fa-shield-alt me-1"></i>Secure digital signoff will be applied.</span>
+            <button type="submit" class="btn btn-success"><i class="fa fa-file-prescription me-2"></i>Sign & Issue Prescription</button>
+          </div>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('addMedicineBtn').addEventListener('click', function() {
+    const container = document.getElementById('medicinesContainer');
+    const newRow = document.createElement('tr');
+    newRow.className = 'medicine-row';
+    newRow.innerHTML = `
+      <td>
+        <input type="text" name="med_name[]" class="form-control form-control-sm" placeholder="e.g. Amoxicillin" required>
+      </td>
+      <td>
+        <input type="text" name="med_dosage[]" class="form-control form-control-sm" placeholder="e.g. 500mg" required>
+      </td>
+      <td>
+        <select name="med_frequency[]" class="form-select form-select-sm" required>
+          <option value="Once daily (OD)">Once daily (OD)</option>
+          <option value="Twice daily (BD)">Twice daily (BD)</option>
+          <option value="Three times daily (TD)">Three times daily (TD)</option>
+          <option value="Four times daily (QD)">Four times daily (QD)</option>
+          <option value="As needed (PRN)">As needed (PRN)</option>
+        </select>
+      </td>
+      <td>
+        <input type="text" name="med_duration[]" class="form-control form-control-sm" placeholder="e.g. 7 Days" required>
+      </td>
+      <td>
+        <input type="text" name="med_instructions[]" class="form-control form-control-sm" placeholder="e.g. Take after food">
+      </td>
+      <td class="text-center">
+        <button type="button" class="btn btn-sm text-danger remove-med-btn"><i class="fa fa-trash"></i></button>
+      </td>
+    `;
+    container.appendChild(newRow);
+    bindRemoveButtons();
+  });
+
+  function bindRemoveButtons() {
+    document.querySelectorAll('.remove-med-btn').forEach(btn => {
+      btn.onclick = function() {
+        const rows = document.querySelectorAll('.medicine-row');
+        if (rows.length > 1) {
+          this.closest('tr').remove();
+        } else {
+          alert('Prescription must contain at least one medication.');
+        }
+      }
+    });
+  }
+
+  // Bind initial row buttons
+  bindRemoveButtons();
+
+  // Clinical AI Assistant Integration
+  let currentAiSuggestion = null;
+  const generateBtn = document.getElementById('generateRecommendationsBtn');
+  
+  generateBtn.addEventListener('click', async function() {
+    const symptomsInput = document.querySelector('input[name="symptoms"]');
+    if (!symptomsInput.value.trim()) {
+      alert('Please enter symptoms first.');
+      symptomsInput.focus();
+      return;
+    }
+    
+    generateBtn.disabled = true;
+    generateBtn.innerHTML = '<i class="fa fa-spinner fa-spin me-2"></i>Analyzing...';
+    
+    try {
+      const response = await fetch('/ai/recommend-treatment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          symptoms: symptomsInput.value.trim(),
+          patient_id: {{ appointment.patient.id }}
+        })
+      });
+      
+      const result = await response.json();
+      currentAiSuggestion = result;
+      
+      // Update UI
+      document.getElementById('aiDiagnosisVal').innerText = result.diagnosis;
+      document.getElementById('aiFollowUpVal').innerText = result.follow_up;
+      
+      // Medications display text
+      if (result.medications && result.medications.length > 0) {
+        const medList = result.medications.map(m => {
+          let warningBadge = m.allergy_flagged ? ' <span class="badge bg-danger">ALLERGY CONFLICT ALTERNATIVE</span>' : '';
+          return `• <strong>${m.name}</strong> (${m.dosage}) - ${m.frequency}${warningBadge}`;
+        }).join('<br>');
+        document.getElementById('aiMedsVal').innerHTML = medList;
+      } else {
+        document.getElementById('aiMedsVal').innerText = 'No medications suggested.';
+      }
+      
+      // Warnings
+      const warningsContainer = document.getElementById('aiWarnings');
+      warningsContainer.innerHTML = '';
+      if (result.warnings && result.warnings.length > 0) {
+        result.warnings.forEach(w => {
+          const alert = document.createElement('div');
+          alert.className = 'alert alert-danger py-2 px-3 mb-2';
+          alert.style.fontSize = '0.75rem';
+          alert.innerHTML = `<i class="fa fa-exclamation-triangle me-1"></i> ${w}`;
+          warningsContainer.appendChild(alert);
+        });
+      }
+      
+      document.getElementById('aiRecommenderResult').style.display = 'block';
+    } catch (err) {
+      console.error(err);
+      alert('Error fetching recommendations.');
+    } finally {
+      generateBtn.disabled = false;
+      generateBtn.innerHTML = '<i class="fa fa-magic me-2"></i>Generate suggestions';
+    }
+  });
+
+  // Apply diagnosis
+  document.getElementById('applyDiagnosisBtn').addEventListener('click', function() {
+    if (currentAiSuggestion) {
+      document.querySelector('input[name="diagnosis"]').value = currentAiSuggestion.diagnosis;
+      
+      // Add follow-up directive to general instructions
+      const genInst = document.querySelector('textarea[name="general_instructions"]');
+      const directive = `AI Recommendation: Follow up in ${currentAiSuggestion.follow_up}.`;
+      if (!genInst.value.includes(directive)) {
+        genInst.value = (genInst.value ? genInst.value + "\n" : "") + directive;
+      }
+    }
+  });
+
+  // Apply medications
+  document.getElementById('applyMedsBtn').addEventListener('click', function() {
+    if (currentAiSuggestion && currentAiSuggestion.medications) {
+      const container = document.getElementById('medicinesContainer');
+      container.innerHTML = ''; // Clear initial empty rows
+      
+      currentAiSuggestion.medications.forEach(med => {
+        const row = document.createElement('tr');
+        row.className = 'medicine-row';
+        if (med.allergy_flagged) {
+          row.style.background = 'rgba(220,53,69,0.06)';
+          row.style.border = '1px solid rgba(220,53,69,0.3)';
+        }
+        
+        let selectOptions = '';
+        ['Once daily (OD)', 'Twice daily (BD)', 'Three times daily (TD)', 'Four times daily (QD)', 'As needed (PRN)'].forEach(freq => {
+          // Clean frequency matching
+          const selected = med.frequency.toLowerCase().includes(freq.split(' ')[0].toLowerCase()) ? 'selected' : '';
+          selectOptions += `<option value="${freq}" ${selected}>${freq}</option>`;
+        });
+        
+        row.innerHTML = `
+          <td>
+            <input type="text" name="med_name[]" class="form-control form-control-sm ${med.allergy_flagged ? 'border-danger text-danger fw-600' : ''}" value="${med.name}" required>
+            ${med.allergy_flagged ? `<div class="text-danger small mt-1" style="font-size:0.7rem;"><i class="fa fa-exclamation-triangle"></i> Auto-selected allergy alternative for ${med.original_drug}</div>` : ''}
+          </td>
+          <td>
+            <input type="text" name="med_dosage[]" class="form-control form-control-sm" value="${med.dosage}" required>
+          </td>
+          <td>
+            <select name="med_frequency[]" class="form-select form-select-sm" required>
+              ${selectOptions}
+            </select>
+          </td>
+          <td>
+            <input type="text" name="med_duration[]" class="form-control form-control-sm" value="${med.duration}" required>
+          </td>
+          <td>
+            <input type="text" name="med_instructions[]" class="form-control form-control-sm" value="${med.instructions || ''}">
+          </td>
+          <td class="text-center">
+            <button type="button" class="btn btn-sm text-danger remove-med-btn"><i class="fa fa-trash"></i></button>
+          </td>
+        `;
+        container.appendChild(row);
+      });
+      bindRemoveButtons();
+    }
+  });
+</script>
+{% endblock %}

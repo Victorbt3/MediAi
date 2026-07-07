@@ -1,0 +1,95 @@
+{% extends "dashboard_base.html" %}
+{% block title %}My Prescriptions – MediAI{% endblock %}
+{% block page_icon %}file-prescription{% endblock %}
+{% block page_title %}Prescriptions{% endblock %}
+
+{% block sidebar_nav %}
+<a href="{{ url_for('patient.dashboard') }}" class="nav-item">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+<a href="{{ url_for('patient.appointments') }}" class="nav-item">
+  <i class="fa fa-calendar-alt"></i><span>Appointments</span>
+</a>
+<a href="{{ url_for('patient.prescriptions') }}" class="nav-item active">
+  <i class="fa fa-file-prescription"></i><span>Prescriptions</span>
+</a>
+<a href="{{ url_for('patient.medical_history') }}" class="nav-item">
+  <i class="fa fa-notes-medical"></i><span>Medical History</span>
+</a>
+<a href="{{ url_for('patient.ai_health') }}" class="nav-item">
+  <i class="fa fa-brain"></i><span>AI Health Insights</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>My Prescriptions</h1>
+  <p>View all prescriptions issued by your doctors.</p>
+</div>
+
+{% if prescriptions %}
+<div class="row g-4">
+  {% for rx in prescriptions %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div style="background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:var(--radius-lg) var(--radius-lg) 0 0;padding:1.25rem 1.5rem;position:relative;overflow:hidden;">
+        <div style="position:absolute;right:-10px;top:-10px;font-size:4rem;opacity:0.07;color:#fff;font-style:italic;font-weight:900;">Rx</div>
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div style="color:rgba(255,255,255,0.6);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;">Prescription</div>
+            <div class="text-white fw-700" style="font-size:0.95rem;">{{ rx.diagnosis or 'General' }}</div>
+          </div>
+          <span class="badge" style="background:rgba(255,255,255,0.15);color:#fff;">Rx #{{ rx.id }}</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-3" style="font-size:0.82rem;color:var(--text-muted);">
+          <div><i class="fa fa-user-md me-1"></i>Dr. {{ rx.doctor.name }}</div>
+          <div><i class="fa fa-calendar me-1"></i>{{ rx.created_at.strftime('%b %d, %Y') }}</div>
+        </div>
+
+        {% if rx.medicines %}
+        <div class="mb-3">
+          {% for med in rx.medicines %}
+          <div class="medicine-card mb-2">
+            <div class="medicine-icon"><i class="fa fa-pills"></i></div>
+            <div>
+              <div class="fw-600" style="font-size:0.875rem;">{{ med.name }}</div>
+              <div class="text-muted" style="font-size:0.75rem;">
+                {{ med.dosage }} · {{ med.frequency }} · {{ med.duration }}
+              </div>
+              {% if med.instructions %}
+              <div class="text-muted" style="font-size:0.72rem;font-style:italic;">{{ med.instructions }}</div>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if rx.general_instructions %}
+        <div class="alert alert-info py-2 mb-3" style="font-size:0.8rem;">
+          <i class="fa fa-info-circle me-1"></i>{{ rx.general_instructions }}
+        </div>
+        {% endif %}
+
+        <a href="{{ url_for('prescriptions.view', prescription_id=rx.id) }}"
+           class="btn btn-outline-primary btn-sm w-100">
+          <i class="fa fa-eye me-2"></i>View Full Prescription
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <i class="fa fa-file-medical fa-4x mb-4" style="color:var(--border);"></i>
+  <h5 class="text-muted">No prescriptions yet</h5>
+  <p class="text-muted mb-4">Prescriptions from your doctors will appear here after consultations.</p>
+  <a href="{{ url_for('patient.appointments') }}" class="btn btn-primary">
+    <i class="fa fa-calendar-plus me-2"></i>Book a Consultation
+  </a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Sign In – MediAI{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+  <div style="width:100%;max-width:460px;">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <a href="{{ url_for('main.index') }}" style="text-decoration:none;">
+          <div style="width:52px;height:52px;background:linear-gradient(135deg,#0066CC,#00A86B);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+            <i class="fa fa-heartbeat" style="color:#fff;font-size:1.5rem;"></i>
+          </div>
+        </a>
+        <h1>Welcome Back</h1>
+        <p>Sign in to your MediAI account</p>
+      </div>
+      <div class="auth-card-body">
+        <form method="POST" action="{{ url_for('auth.login') }}">
+          <div class="mb-3">
+            <label class="form-label">Email Address</label>
+            <div class="input-group">
+              <span class="input-group-text" style="background:var(--bg);border-color:var(--border);"><i class="fa fa-envelope text-muted"></i></span>
+              <input type="email" name="email" class="form-control" placeholder="your@email.com" required autofocus>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Password</label>
+            <div class="input-group">
+              <span class="input-group-text" style="background:var(--bg);border-color:var(--border);"><i class="fa fa-lock text-muted"></i></span>
+              <input type="password" name="password" id="passwordInput" class="form-control" placeholder="••••••••" required>
+              <button type="button" class="input-group-text" style="background:var(--bg);border-color:var(--border);cursor:pointer;"
+                      onclick="const p=document.getElementById('passwordInput');p.type=p.type==='password'?'text':'password';this.querySelector('i').className='fa fa-'+(p.type==='password'?'eye':'eye-slash');">
+                <i class="fa fa-eye text-muted"></i>
+              </button>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-check mb-0">
+              <input type="checkbox" class="form-check-input" id="remember" name="remember">
+              <label class="form-check-label" for="remember" style="font-size:0.85rem;color:var(--text-secondary);">Remember me</label>
+            </div>
+            <a href="#" style="font-size:0.85rem;">Forgot password?</a>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 btn-lg">
+            <i class="fa fa-sign-in-alt me-2"></i>Sign In
+          </button>
+        </form>
+
+        <div class="section-divider my-4">or try a demo account</div>
+
+        <!-- Demo login shortcuts -->
+        <div class="row g-2 mb-4">
+          {% for role, email, icon, color in [
+            ('Patient', 'patient@mediai.com', 'fa-user', 'primary'),
+            ('Doctor',  'doctor@mediai.com',  'fa-user-md', 'success'),
+            ('Admin',   'admin@mediai.com',   'fa-shield-alt', 'warning')
+          ] %}
+          <div class="col-4">
+            <button type="button" class="btn btn-sm w-100"
+                    style="border:1.5px solid var(--border);background:var(--bg);font-size:0.75rem;"
+                    onclick="document.querySelector('[name=email]').value='{{ email }}';document.querySelector('[name=password]').value='password123';">
+              <i class="fa {{ icon }} text-{{ color }} d-block mb-1" style="font-size:1rem;"></i>
+              {{ role }}
+            </button>
+          </div>
+          {% endfor %}
+        </div>
+        <p style="text-align:center;font-size:0.875rem;color:var(--text-muted);">
+          All demo password: <code>password123</code>
+        </p>
+
+        <p class="text-center mb-0" style="font-size:0.875rem;color:var(--text-muted);">
+          Don't have an account?
+          <a href="{{ url_for('auth.register') }}" class="fw-600">Create one free</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

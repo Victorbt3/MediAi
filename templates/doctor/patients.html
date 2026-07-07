@@ -1,0 +1,143 @@
+{% extends "dashboard_base.html" %}
+{% block title %}My Patients – MediAI{% endblock %}
+{% block page_icon %}user-injured{% endblock %}
+{% block page_title %}My Patients{% endblock %}
+
+{% block sidebar_nav %}
+<span class="nav-section-label">Main Menu</span>
+<a href="{{ url_for('doctor.dashboard') }}" class="nav-item">
+  <i class="fa fa-home"></i><span>Dashboard</span>
+</a>
+<a href="{{ url_for('doctor.appointments') }}" class="nav-item">
+  <i class="fa fa-calendar-alt"></i><span>Appointments</span>
+</a>
+<a href="{{ url_for('doctor.patients') }}" class="nav-item active">
+  <i class="fa fa-user-injured"></i><span>My Patients</span>
+</a>
+<a href="{{ url_for('doctor.analytics') }}" class="nav-item">
+  <i class="fa fa-chart-line"></i><span>Analytics</span>
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h1>My Patient Directory</h1>
+    <p>Access medical history, prescriptions, and custom patient files.</p>
+  </div>
+</div>
+
+<!-- Search Bar & Statistics -->
+<div class="row g-4 mb-4">
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-body">
+        <div class="input-group">
+          <span class="input-group-text bg-white border-end-0"><i class="fa fa-search text-muted"></i></span>
+          <input type="text" id="patientSearch" class="form-control border-start-0" placeholder="Search patients by name, email or phone...">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 d-flex align-items-center justify-content-center bg-primary text-white">
+      <div class="card-body text-center p-3">
+        <div class="fw-700 h2 mb-0" id="patientCount">{{ patients|length }}</div>
+        <div class="small text-white-50">Total Assigned Patients</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Patients List Grid -->
+<div class="row g-4" id="patientGrid">
+  {% if patients %}
+    {% for patient in patients %}
+      <div class="col-md-6 col-lg-4 patient-card-wrapper" data-name="{{ patient.name|lower }}" data-email="{{ patient.email|lower }}" data-phone="{{ patient.phone or '' }}">
+        <div class="card h-100">
+          <div class="card-body">
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <div class="avatar avatar-md" style="background:var(--primary-light); color:var(--primary); font-size:1.1rem;">
+                {{ patient.get_initials() }}
+              </div>
+              <div>
+                <h5 class="fw-700 mb-0">{{ patient.name }}</h5>
+                <span class="text-muted" style="font-size:0.75rem;">Registered: {{ patient.created_at.strftime('%b %d, %Y') }}</span>
+              </div>
+            </div>
+
+            <div class="pt-2 border-top small" style="font-size:0.8rem;">
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted">Email:</span>
+                <span class="fw-600 text-truncate" style="max-width:180px;">{{ patient.email }}</span>
+              </div>
+              <div class="d-flex justify-content-between mb-1">
+                <span class="text-muted">Phone:</span>
+                <span class="fw-600">{{ patient.phone or '—' }}</span>
+              </div>
+              {% if patient.patient_profile %}
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Age / Gender:</span>
+                  <span class="fw-600">
+                    {% if patient.patient_profile.age %}{{ patient.patient_profile.age }} yrs{% else %}—{% endif %} 
+                    / {{ patient.patient_profile.gender|capitalize or '—' }}
+                  </span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Blood Type / BMI:</span>
+                  <span class="fw-600">
+                    {{ patient.patient_profile.blood_type or '—' }} / 
+                    {% if patient.patient_profile.bmi %}{{ patient.patient_profile.bmi }}{% else %}—{% endif %}
+                  </span>
+                </div>
+              {% endif %}
+            </div>
+
+            {% if patient.patient_profile and patient.patient_profile.allergies %}
+              <div class="alert alert-warning py-1 px-2 mt-2 mb-0" style="font-size:0.75rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">
+                <i class="fa fa-exclamation-triangle me-1"></i><strong>Allergies:</strong> {{ patient.patient_profile.allergies }}
+              </div>
+            {% endif %}
+          </div>
+          <div class="card-footer bg-white border-top d-flex gap-2">
+            <a href="{{ url_for('doctor.patient_detail', patient_id=patient.id) }}" class="btn btn-sm btn-outline-primary w-100">
+              <i class="fa fa-folder-open me-2"></i>Medical Chart
+            </a>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  {% else %}
+    <div class="col-12 text-center py-5">
+      <i class="fa fa-user-injured fa-3x mb-3" style="color:var(--border);"></i>
+      <p class="text-muted mb-0">No patients recorded in your directory yet.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Simple client-side search filtering
+  document.getElementById('patientSearch').addEventListener('input', function(e) {
+    const q = e.target.value.toLowerCase().trim();
+    const cards = document.querySelectorAll('.patient-card-wrapper');
+    let visibleCount = 0;
+    
+    cards.forEach(card => {
+      const name = card.dataset.name;
+      const email = card.dataset.email;
+      const phone = card.dataset.phone;
+      
+      if (name.includes(q) || email.includes(q) || phone.includes(q)) {
+        card.style.display = '';
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+    
+    document.getElementById('patientCount').textContent = visibleCount;
+  });
+</script>
+{% endblock %}
